@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Phòng tập Organ</title>
+<title>MUSIC BOX · Phòng tập nhạc của Thắng</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap">
 <style>
@@ -25,6 +25,10 @@ button,select,input,textarea{font:inherit;color:inherit}
 header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px max(4vw,14px) 8px;max-width:1000px;margin:auto}
 h1{font-size:clamp(24px,5vw,34px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
 h1 span{color:var(--red)}
+.brand .tag{font-size:13px;color:var(--mut);font-weight:600;margin-top:3px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.ver{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:999px;padding:0 8px;font-size:12px;font-weight:700;cursor:pointer;min-height:24px;line-height:22px}
+.ver.new{background:var(--goodbg);color:var(--good);border-color:var(--good)}
+#verPanel ul{margin:6px 0 0;padding-left:20px}#verPanel h4{margin:10px 0 0}
 h2{font-size:22px;line-height:1.15;margin:0 0 6px;font-weight:800}
 h3{font-size:17px;margin:14px 0 6px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -146,7 +150,7 @@ nav a .s{display:none}
  .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
 }
 /* Điện thoại xoay ngang: ẩn tiêu đề và thanh tab, chỉ còn bài tập */
-@media(orientation:landscape) and (max-height:520px){
+@media(orientation:landscape) and (max-height:520px) and (pointer:coarse){
  header{display:none}
  nav{position:fixed;top:0;left:0;right:0;bottom:auto;transform:translateY(-110%);transition:transform .2s;z-index:12;box-shadow:0 4px 16px rgba(0,0,0,.2)}
  body.shownav nav{transform:none}
@@ -159,7 +163,8 @@ nav a .s{display:none}
 </head>
 <body>
 <header>
-  <h1>Phòng tập <span>Organ</span></h1>
+  <div class="brand"><h1>MUSIC <span>BOX</span></h1>
+    <div class="tag">Phòng tập nhạc của Thắng · <button class="ver" id="verBtn" title="Xem có gì mới">v4</button></div></div>
   <div class="chips">
     <button class="chip" id="sess" title="Buổi tập đang chạy">▶ <span id="sessTxt"></span></button>
     <button class="chip midi" id="midiBtn">Kết nối đàn</button>
@@ -176,6 +181,11 @@ nav a .s{display:none}
   <a href="#bai-hat" data-t="bai-hat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M4 11h10M4 16h6"/><path d="M18 5v11"/><ellipse cx="16" cy="17" rx="2.5" ry="2" fill="currentColor"/></svg><span class="l">Bài hát</span><span class="s">Bài hát</span></a>
 </div></nav>
 <main>
+<div id="verPanel" class="card" hidden>
+  <div class="row"><h3 class="grow" style="margin:0">MUSIC BOX · các phiên bản</h3><button class="chip" id="verClose">Đóng</button></div>
+  <p class="mut" id="verNow" style="margin:6px 0 0"></p>
+  <div id="verList"></div>
+</div>
 <div id="midiPanel" class="card" hidden>
   <div class="row"><h3 class="grow" style="margin:0">Kết nối đàn</h3><button class="chip" id="midiClose">Đóng</button></div>
   <p class="mut" id="midiStat" style="margin:6px 0"></p>
@@ -1251,9 +1261,9 @@ enter['bai-hat']=()=>{sgLists();drawSong()};leave['bai-hat']=()=>{Player.stop();
 
 /* =============== SAO LƯU / KHÔI PHỤC =============== */
 const stamp=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-$('#bkOut').onclick=async()=>{const txt=JSON.stringify({app:'phong-tap-organ',v:1,saved:new Date().toISOString(),data:S,scores:SC}),name='phong-tap-organ-'+stamp()+'.json';
+$('#bkOut').onclick=async()=>{const txt=JSON.stringify({app:'phong-tap-organ',v:1,saved:new Date().toISOString(),data:S,scores:SC}),name='music-box-'+stamp()+'.json';
  const file=typeof File==='function'?new File([txt],name,{type:'application/json'}):null;
- if(file&&matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Sao lưu Phòng tập Organ'});$('#bkMsg').textContent='Đã gửi file '+name+'.';return}catch(e){if(e&&e.name==='AbortError')return}}
+ if(file&&matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Sao lưu MUSIC BOX'});$('#bkMsg').textContent='Đã gửi file '+name+'.';return}catch(e){if(e&&e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);$('#bkMsg').textContent='Đã lưu file '+name+' vào thư mục Tải về (Download).'};
 $('#bkIn').onclick=()=>$('#bkFile').click();
 function mergeS(d){const n={days:0,songs:0};
@@ -1264,11 +1274,27 @@ function mergeS(d){const n={days:0,songs:0};
  const have=new Set(S.songs.map(s=>s.t+'\n'+s.x));(Array.isArray(d.songs)?d.songs:[]).forEach(s=>{if(s&&typeof s.x==='string'&&!have.has(s.t+'\n'+s.x)){S.songs.push({t:String(s.t||'Bài chưa đặt tên'),x:s.x});have.add(s.t+'\n'+s.x);n.songs++}});return n}
 $('#bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text()),d=j&&j.data;if(!d||typeof d!=='object'||typeof d.days!=='object')throw 0;
   const n=mergeS(d);let ns=0;if(Array.isArray(j.scores)){const ids=new Set(SC.map(x=>x.id));j.scores.forEach(x=>{if(x&&x.id&&Array.isArray(x.n)&&!ids.has(x.id)){SC.push(x);ns++}});if(ns)saveSC()}save();$('#bkMsg').textContent=`Đã nhập xong: cập nhật ${n.days} ngày tập, thêm ${n.songs} bài hát, ${ns} bản nhạc, gộp kỷ lục.`;sgLists&&sgLists();route()}
- catch(err){$('#bkMsg').textContent='File không đúng. Hãy chọn file phong-tap-organ-….json được xuất từ app này.'}};
+ catch(err){$('#bkMsg').textContent='File không đúng. Hãy chọn file music-box-….json (hoặc phong-tap-organ-….json) được xuất từ app này.'}};
 
 /* Điện thoại: đóng sẵn phần lý thuyết cho gọn; máy tính: hiện gợi ý bàn phím máy tính */
 if(matchMedia('(max-width:700px)').matches)$$('details[open]').forEach(d=>d.open=false);
 if(matchMedia('(hover:hover) and (pointer:fine)').matches){KBS.forEach(k=>{const p=document.createElement('p');p.className='kbd-hint';k.el.after(p)});drawKHint()}
+
+/* =============== PHIÊN BẢN =============== */
+/* Mỗi lần cập nhật: thêm 1 dòng lên đầu VERS và tăng CACHE trong sw.js cho cùng số (pto-vN). */
+const VERS=[
+ ['v4','29/11/2026','Đổi tên app thành MUSIC BOX · Phòng tập nhạc của Thắng, biểu tượng mới. Hiện số phiên bản, bấm vào để xem có gì mới. Báo khi app vừa cập nhật.'],
+ ['v3','29/11/2026','Mục Bản nhạc trong Luyện Piano: thêm file MIDI / MusicXML, app tự phân tích (giọng, hợp âm, độ khó, đoạn khó), hướng dẫn tập từng đoạn 4 ô, gợi ý số ngón và sửa được, kiểu organ.'],
+ ['v2','29/11/2026','Thanh tab dưới đáy trên điện thoại, bàn phím tự co giãn đủ 61 phím, bố cục rộng cho tablet và máy tính, chế độ xoay ngang. Tự nối lại đàn, phát tiếng qua đàn. Bàn phím máy tính làm phím đàn. Sao lưu / khôi phục. Giữ sáng màn hình.'],
+ ['v1','29/11/2026','Bản đầu tiên trên GitHub Pages: 7 tab, luyện một tay, hai tay, số ngón trên phím.']];
+const APP_VER=VERS[0][0];
+$('#verBtn').textContent=APP_VER;
+$('#verNow').textContent=`Anh đang dùng bản ${APP_VER} (${VERS[0][1]}).`;
+$('#verList').innerHTML=VERS.map(v=>`<h4>${v[0]} · ${v[1]}</h4><ul><li>${esc(v[2])}</li></ul>`).join('');
+$('#verBtn').onclick=()=>{$('#verPanel').hidden=!$('#verPanel').hidden;$('#verBtn').classList.remove('new');if(!$('#verPanel').hidden)window.scrollTo({top:0,behavior:'smooth'})};
+$('#verClose').onclick=()=>$('#verPanel').hidden=true;
+if(CFG.ver&&CFG.ver!==APP_VER){$('#verBtn').classList.add('new');setTimeout(()=>toast('Đã cập nhật lên bản '+APP_VER+'. Bấm "'+APP_VER+'" cạnh tên app để xem có gì mới.',5000),800)}
+CFG.ver=APP_VER;saveCfg();
 
 route();
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}

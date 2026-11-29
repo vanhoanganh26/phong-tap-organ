@@ -1,6 +1,6 @@
 {
-  "name": "Phòng tập Organ",
-  "short_name": "Tập Organ",
+  "name": "MUSIC BOX · Phòng tập nhạc của Thắng",
+  "short_name": "MUSIC BOX",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
