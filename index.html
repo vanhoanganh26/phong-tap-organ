@@ -354,8 +354,8 @@ nav a .s{display:none}
   <div id="pn2" hidden>
   <div id="pn3" hidden>
     <div class="card">
-      <div class="row"><h3 class="grow" style="margin:0">Bản nhạc của anh</h3><button class="btn" id="scAdd">+ Thêm bản nhạc</button><input type="file" id="scFile" accept=".mid,.midi,.kar,.musicxml,.xml,.mxl,.mscz,.mscx,.pdf,image/*" hidden></div>
-      <p class="mut" style="margin:8px 0">App tự đọc file <b>MIDI</b> (.mid) và <b>MusicXML</b> (.musicxml, .mxl). Ảnh chụp hoặc PDF bản nhạc: gửi cho Claude để soạn thành bài. Bài chỉ có lời và hợp âm: dùng tab <a href="#bai-hat">Bài hát</a>.</p>
+      <div class="row"><h3 class="grow" style="margin:0">Bản nhạc của anh</h3><button class="btn" id="scAdd">+ Thêm bản nhạc</button><input type="file" id="scFile" accept=".mid,.midi,.kar,.musicxml,.xml,.mxl,.mscz,.mscx,.pdf,image/*,audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" hidden></div>
+      <p class="mut" style="margin:8px 0">App tự đọc file <b>MIDI</b> (.mid), <b>MusicXML</b> (.musicxml, .mxl) và <b>bản thu âm</b> (.mp3, .m4a, .wav…): với bản thu, app tự nghe ra hợp âm và giai điệu. Link YouTube: app không lấy được âm thanh, anh chọn file âm thanh của bài rồi dán link vào bài để mở nghe đối chiếu. Ảnh chụp hoặc PDF bản nhạc: gửi cho Claude để soạn thành bài. Bài chỉ có lời và hợp âm: dùng tab <a href="#bai-hat">Bài hát</a>.</p>
       <div class="chips sc" id="scList"></div>
     </div>
     <div id="scInfo"></div>
@@ -1086,7 +1086,7 @@ const durVN=g=>g<=.25+1e-6?'móc kép':g<=.34?'liên ba':g<=.5+1e-6?'móc đơn'
 /* ---------- giao diện ---------- */
 function scList(){const L=allSC();$('#scList').innerHTML=L.length?L.map(x=>`<button class="chip ${scCur&&scCur.id===x.id?'on':''}" data-id="${esc(x.id)}">${esc(x.t)}</button>`).join(''):'<span class="mut">Chưa có bản nhạc. Bấm <b>+ Thêm bản nhạc</b> để chọn file MIDI hoặc MusicXML.</span>';
  $$('#scList .chip').forEach(b=>b.onclick=()=>{scCur=allSC().find(x=>x.id===b.dataset.id);scSecI=-1;CFG.sc=scCur.id;saveCfg();scShow()})}
-function scShow(){scList();const has=!!scCur;$('#scCtl').hidden=!has;$('#scSec').hidden=!has;$$('#pn2 > .stage, #pn2 > .row').forEach(e=>e.hidden=!has);
+function scShow(){auStop();scList();const has=!!scCur;$('#scCtl').hidden=!has;$('#scSec').hidden=!has;$$('#pn2 > .stage, #pn2 > .row').forEach(e=>e.hidden=!has);
  if(!has){$('#scInfo').innerHTML='';scDesc=null;return}scInfo();scLoad()}
 function scInfo(){const sc=scCur,fl=!!sc.flat,R=sc.n.filter(x=>x[3]==='R'),L=sc.n.filter(x=>x[3]==='L'),secs=Math.ceil(sc.bars/SECB);
  const out=sc.n.filter(x=>x[2]<K_LO||x[2]>K_HI).length,bk=sc.n.filter(x=>isBlk(x[2])).length/sc.n.length,fa=sc.n.filter(x=>x[5]).length,ff=sc.n.filter(x=>x[4]&&!x[5]).length;
@@ -1096,10 +1096,10 @@ function scInfo(){const sc=scCur,fl=!!sc.flat,R=sc.n.filter(x=>x[3]==='R'),L=sc.
  const hard=[...st].sort((a,b)=>(b.mv*1.5+b.nps)-(a.mv*1.5+a.nps)).slice(0,Math.min(2,secs)).filter(x=>x.mv||x.nps>2);
  const stId=styleFor(sc),sty0=sty(stId),start=Math.max(40,Math.round(sc.bpm*.6/5)*5);
  const cb=sc.cb||[],chs=cb.map(([t,n])=>`<span>ô ${Math.floor(t/sc.ts+1e-6)+1}${t%sc.ts>1e-6?'½':''} <b>${esc(n)}</b></span>`).join('');
- $('#scInfo').innerHTML=`<div class="card"><h3 style="margin-top:0">${esc(sc.t)} <span class="pill">${esc(sc.src||'')}</span></h3>
+ $('#scInfo').innerHTML=`<div class="card"><h3 style="margin-top:0">${esc(sc.t)} <span class="pill">${esc(sc.src||'')}</span></h3>${sc.aud?audCard(sc):''}
  <div class="facts"><span>Nhịp <b>${sc.num}/${sc.den}</b></span><span>Tempo gốc <b>${sc.bpm}</b></span><span>Giọng <b>${KEYVN(sc.key[0],sc.key[1],fl)}</b></span><span><b>${sc.bars}</b> ô nhịp · <b>${secs}</b> đoạn</span><span>Độ khó <b>${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</b></span></div>
  <p class="mut" style="margin:4px 0">Tay phải: ${rangeTxt(R)} · Tay trái: ${rangeTxt(L)}${out?` · <b style="color:var(--red)">${out} nốt nằm ngoài đàn 61 phím</b>`:' · vừa đàn K360'}${bk>.2?` · nhiều phím đen (${Math.round(bk*100)}%)`:''}</p>
- ${cb.length?`<details><summary>Hợp âm từng ô (${sc.hm&&sc.hm.length?'theo bản nhạc':'app tự nhận, có thể chưa chuẩn'})</summary><div class="chlist" style="margin-top:8px">${chs}</div><div class="row" style="margin-top:8px"><button class="btn alt" id="scToSong">Đưa hợp âm sang Sổ bài hát</button></div></details>`:''}
+ ${cb.length?`<details><summary>Hợp âm từng ô (${sc.aud?'app nghe từ bản thu':sc.hm&&sc.hm.length?'theo bản nhạc':'app tự nhận, có thể chưa chuẩn'})</summary><div class="chlist" style="margin-top:8px">${chs}</div><div class="row" style="margin-top:8px"><button class="btn alt" id="scToSong">Đưa hợp âm sang Sổ bài hát</button></div></details>`:''}
  <h3>Hướng dẫn tập bài này</h3><ol style="margin:0;padding-left:20px">
  <li>Chọn <b>Cả bài</b>, bấm <b>Nghe mẫu</b> 2 lần. Nhìn khuông nhạc, đếm nhịp "${Array.from({length:sc.num},(_,i)=>i+1).join(' – ')}".</li>
  <li>Tập <b>từng đoạn ${SECB} ô</b>. Mỗi đoạn: chọn "Tập tay phải, máy chơi tay trái" ở tempo <b>${start}</b> (60% tempo gốc), đạt 95% thì đổi sang tay trái.</li>
@@ -1108,9 +1108,10 @@ function scInfo(){const sc=scCur,fl=!!sc.flat,R=sc.n.filter(x=>x[3]==='R'),L=sc.
  <li>Nối đoạn: tập 2 đoạn liền nhau, rồi <b>Cả bài</b>.</li>
  <li>Kiểu organ: chọn <b>Kiểu organ</b> bên dưới. Tay phải chỉ đánh giai điệu, tay trái bấm hợp âm. Trên đàn bật style <b>${esc(sty0?sty0.n:'')}</b> (gợi ý theo nhịp và tempo), xem tab <a href="#dieu">Các điệu</a>.</li>
  </ol>
- <p class="mut" style="margin-bottom:0">Số ngón: ${ff?`<b>${ff}</b> nốt lấy từ bản nhạc. `:''}${fa?`<b>${fa}</b> nốt do app gợi ý (chữ nghiêng, mờ). `:''}Khi bấm Lùi / Tới, hàng <b>Sửa số ngón</b> hiện dưới bàn phím để anh đổi ngón cho hợp tay.</p>
+ <p class="mut" style="margin-bottom:0">Số ngón: ${sc.aud?'tay trái bấm hợp âm theo thế chuẩn 5-3-1. ':ff?`<b>${ff}</b> nốt lấy từ bản nhạc. `:''}${fa?`<b>${fa}</b> nốt do app gợi ý (chữ nghiêng, mờ). `:''}Khi bấm Lùi / Tới, hàng <b>Sửa số ngón</b> hiện dưới bàn phím để anh đổi ngón cho hợp tay.</p>
  <div class="row" style="margin-top:8px">${sc.fixed?'':'<button class="btn alt" id="scDel">Xóa bản nhạc này</button>'}</div></div>`;
- const d=$('#scDel');if(d)d.onclick=()=>{if(!confirm('Xóa bản nhạc "'+sc.t+'" khỏi máy này?'))return;SC=SC.filter(x=>x.id!==sc.id);saveSC();scCur=allSC()[0]||null;scShow()};
+ if(sc.aud)audWire(sc);
+ const d=$('#scDel');if(d)d.onclick=()=>{if(!confirm('Xóa bản nhạc "'+sc.t+'" khỏi máy này?'))return;SC=SC.filter(x=>x.id!==sc.id);saveSC();if(sc.aud){auStop();idb.del(sc.id).catch(()=>{})}scCur=allSC()[0]||null;scShow()};
  const ts=$('#scToSong');if(ts)ts.onclick=()=>{const lines=[];for(let b=0;b<sc.bars;b+=4){const seg=[];for(let k=b;k<Math.min(sc.bars,b+4);k++){let c=null;cb.forEach(([t,n])=>{if(t<=k*sc.ts+1e-6)c=n});const inBar=cb.filter(([t])=>t>k*sc.ts+1e-6&&t<(k+1)*sc.ts-1e-6).map(x=>x[1]);seg.push(`[${c||'N'}]ô${k+1} `+inBar.map(n=>`[${n}]· `).join(''))}lines.push(seg.join('| '))}
   S.songs.push({t:sc.t+' (hợp âm)',x:lines.join('\n').replace(/\[N\]/g,'')});save();toast('Đã thêm "'+sc.t+' (hợp âm)" vào Sổ bài hát.')};
  const secs2=Math.ceil(sc.bars/SECB);$('#scSec').innerHTML=`<button class="chip" data-s="-1">Cả bài</button>`+Array.from({length:secs2},(_,i)=>`<button class="chip" data-s="${i}">Đoạn ${i+1} · ô ${i*SECB+1}–${Math.min(sc.bars,i*SECB+SECB)}</button>`).join('');
@@ -1129,6 +1130,7 @@ $('#scAdd').onclick=()=>$('#scFile').click();
 $('#scFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const nm=f.name.toLowerCase();
  try{if(/\.(pdf|png|jpe?g|webp|heic|gif)$/.test(nm)||/^image\//.test(f.type)){toast('Ảnh và PDF: anh gửi file này cho Claude trong cuộc trò chuyện để soạn thành bài.',6000);return}
   if(/\.(mscz|mscx)$/.test(nm)){toast('File MuseScore: mở bằng MuseScore → Tệp → Xuất → chọn MusicXML hoặc MIDI, rồi thêm file đó.',7000);return}
+  if(/^audio\//.test(f.type)||/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|weba|amr)$/.test(nm)){await addAudio(f);return}
   const buf=await f.arrayBuffer();let sc;
   if(/\.(mid|midi|kar)$/.test(nm))sc=parseMidi(buf);
   else if(/\.mxl$/.test(nm))sc=parseMusicXML(await unzipMXL(buf));
@@ -1137,14 +1139,143 @@ $('#scFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
   if(sc.n.length>6000)throw new Error('Bản nhạc quá dài (hơn 6000 nốt).');
   sc.t=sc.t||f.name.replace(/\.[^.]+$/,'');sc.id='u'+Date.now().toString(36);sc.bpm=Math.max(30,Math.min(240,sc.bpm||90));analyze(sc);
   SC.push(sc);if(!saveSC()){SC.pop();return}scCur=sc;scSecI=-1;CFG.sc=sc.id;saveCfg();scShow();toast('Đã thêm và phân tích "'+sc.t+'".')}
- catch(err){toast('Chưa đọc được file: '+(err&&err.message||err),6000)}};
+ catch(err){toast('Chưa đọc được file: '+(err&&err.message||err),6000);scShow()}};
 scCur=allSC().find(x=>x.id===CFG.sc)||allSC()[0]||null;
+/* =============== NGHE BẢN THU: tìm hợp âm và giai điệu từ file âm thanh =============== */
+/* Chạy hoàn toàn trên máy (không cần mạng). Các bước:
+   1. Giải mã, trộn mono, hạ mẫu 11025 Hz.
+   2. Tìm tempo (tự tương quan đường "điểm bật nốt") và vị trí từng phách (quy hoạch động kiểu Ellis).
+   3. Phổ sắc độ (chroma) theo từng phách → so với mẫu hợp âm trưởng/thứ/7/m7, làm mượt bằng Viterbi.
+   4. Giọng: tương quan Krumhansl. Ô đầu: chọn vị trí phách 1 khớp nhiều chỗ đổi hợp âm nhất.
+   5. Giai điệu (ước lượng): cộng hài âm tìm cao độ nổi nhất vùng A3–C6, gom thành nốt, lượng tử nửa phách.
+   File âm thanh lưu trong IndexedDB 'music-box' để nghe lại; kết quả lưu trong bản nhạc (trường aud). */
+const idb=(()=>{let dp;const db=()=>dp||(dp=new Promise((res,rej)=>{const r=indexedDB.open('music-box',1);r.onupgradeneeded=()=>r.result.createObjectStore('audio');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+ const tx=(mode,fn)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction('audio',mode),q=fn(t.objectStore('audio'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
+ return{get:k=>tx('readonly',s=>s.get(k)),put:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k))}})();
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+ for(let len=2;len<=n;len<<=1){const h=len>>1,a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<h;j++){const p=i+j,q=p+h,tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const nr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nr}}}}
+const tick=()=>new Promise(r=>setTimeout(r,0));
+function stft(x,N,H,onFrame){const win=new Float64Array(N);for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/N);const re=new Float64Array(N),im=new Float64Array(N),mag=new Float64Array(N/2);
+ const F=Math.max(1,Math.floor((x.length-N)/H)+1);let j=0;return{F,step(cnt){for(let c=0;c<cnt&&j<F;c++,j++){const o=j*H;for(let i=0;i<N;i++){re[i]=(x[o+i]||0)*win[i];im[i]=0}fft(re,im);for(let k=0;k<N/2;k++)mag[k]=Math.hypot(re[k],im[k]);onFrame(j,mag)}return j>=F}}}
+const CHN=[];['','m','7','m7'].forEach(q=>{for(let r=0;r<12;r++)CHN.push([r,q])});
+async function analyzeAudio(file,prog){
+ const buf=await file.arrayBuffer();let dec;try{dec=await new OfflineAudioContext(1,1,44100).decodeAudioData(buf)}catch(e){throw new Error('Máy không giải mã được file âm thanh này. Thử file .mp3 hoặc .wav.')}
+ if(dec.duration>480)throw new Error('Bài dài quá 8 phút. Hãy cắt bớt rồi thêm lại.');if(dec.duration<8)throw new Error('Bản thu ngắn quá (dưới 8 giây).');
+ const SR=11025,len=Math.ceil(dec.duration*SR),off=new OfflineAudioContext(1,len,SR),src=off.createBufferSource();src.buffer=dec;src.connect(off.destination);src.start();const x=(await off.startRendering()).getChannelData(0);
+ prog(5);
+ /* 1. đường điểm bật nốt: FFT 1024, bước 256 (≈43 khung/giây) */
+ const N1=1024,H1=256,fps1=SR/H1;let prev=null;const odf=[];const s1=stft(x,N1,H1,(j,mag)=>{let f=0;const cur=new Float64Array(N1/2);for(let k=1;k<N1/2;k++){cur[k]=Math.log(1+100*mag[k]);if(prev)f+=Math.max(0,cur[k]-prev[k])}prev=cur;odf.push(f)});
+ while(!s1.step(400)){prog(5+25*odf.length/s1.F);await tick()}
+ const T=odf.length,o=new Float64Array(T),W=Math.round(fps1*.4);let acc=0;const pre=[0];for(let i=0;i<T;i++)pre.push(pre[i]+odf[i]);
+ for(let i=0;i<T;i++){const a=Math.max(0,i-W),b=Math.min(T,i+W+1);o[i]=Math.max(0,odf[i]-(pre[b]-pre[a])/(b-a))}let sd=0;for(let i=0;i<T;i++)sd+=o[i]*o[i];sd=Math.sqrt(sd/T)||1;for(let i=0;i<T;i++)o[i]/=sd;
+ /* 2. tempo */
+ const L0=Math.floor(fps1*60/180),L1=Math.ceil(fps1*60/55),ac=[];for(let L=L0;L<=L1;L++){let s=0;for(let i=0;i+L<T;i++)s+=o[i]*o[i+L];const bpm=60*fps1/L;ac[L]=s/(T-L)*Math.exp(-.5*(Math.log2(bpm/105)/.9)**2)}
+ let bl=L0;for(let L=L0;L<=L1;L++)if(ac[L]>ac[bl])bl=L;let per=bl;if(bl>L0&&bl<L1){const a=ac[bl-1],b=ac[bl],c=ac[bl+1],d=(a-c)/(2*(a-2*b+c));if(isFinite(d)&&Math.abs(d)<1)per=bl+d}
+ /* phách: quy hoạch động */
+ const sc=new Float64Array(T),bk=new Int32Array(T).fill(-1),al=100;for(let t=0;t<T;t++){let best=-1e9,bi=-1;const a=Math.max(0,Math.round(t-2*per)),b=t-Math.round(per/2);for(let p=a;p<=b;p++){const v=sc[p]-al*Math.log((t-p)/per)**2;if(v>best){best=v;bi=p}}sc[t]=o[t]+(bi>=0?Math.max(0,best):0);bk[t]=bi>=0&&best>0?bi:-1}
+ let te=T-1;for(let t=Math.max(0,T-Math.round(per));t<T;t++)if(sc[t]>sc[te])te=t;const beatsF=[];for(let t=te;t>=0;t=bk[t])beatsF.unshift(t);
+ const bt=beatsF.map(f=>(f*H1+N1*.45)/SR);if(bt.length<8)throw new Error('Không tìm được nhịp của bài.');prog(35);
+ /* 3. chroma + giai điệu: FFT 4096, bước 512 */
+ const N2=4096,H2=512,bins=[];for(let k=1;k<N2/2;k++){const f=k*SR/N2;if(f<40||f>2100)continue;const mm=69+12*Math.log2(f/440),r=Math.round(mm);bins.push([k,((r%12)+12)%12,f<200?1:0,f>=110?1:0,Math.max(0,1-Math.abs(mm-r)*1.6)])}
+ const chr=[],bas=[],en=[],mel=[],ML=57,MH=88;const s2=stft(x,N2,H2,(j,mag)=>{const c=new Float64Array(12),b=new Float64Array(12);let e=0;bins.forEach(([k,p,isB,isT,w])=>{const v=Math.sqrt(mag[k])*w;if(isT)c[p]+=v;if(isB)b[p]+=v;e+=mag[k]*mag[k]});chr.push(c);bas.push(b);en.push(e);
+  const sv=new Float32Array(MH-ML+1);for(let m=ML;m<=MH;m++){const f0=440*2**((m-69)/12);let s=0,wt=1;for(let h=1;h<=5;h++){const k=Math.round(f0*h*N2/SR);if(k>=N2/2-1)break;s+=wt*Math.max(mag[k-1],mag[k],mag[k+1]);wt*=.8}sv[m-ML]=s*(1+.025*(m-ML))}mel.push(sv)});
+ while(!s2.step(200)){prog(35+45*chr.length/s2.F);await tick()}
+ const ft=j=>(j*H2+N2/2)/SR;
+ /* trung bình theo phách */
+ const nb=bt.length,bper=60/(60*fps1/per),BC=[],BB=[],BE=[];let fj=0;
+ for(let i=0;i<nb;i++){const t0=bt[i],t1=i+1<nb?bt[i+1]:bt[i]+bper;const c=new Float64Array(12),b=new Float64Array(12);let e=0,n=0;while(fj<chr.length&&ft(fj)<t0)fj++;for(let j=fj;j<chr.length&&ft(j)<t1;j++){for(let p=0;p<12;p++){c[p]+=chr[j][p];b[p]+=bas[j][p]}e+=en[j];n++}BC.push(c);BB.push(b);BE.push(n?e/n:0)}
+ const emax=Math.max(...BE)||1,norm=v=>{const s=Math.hypot(...v)||1;return v.map(z=>z/s)};
+ /* hợp âm từng phách + Viterbi */
+ const TPL=CHN.map(([r,q])=>{const v=new Float64Array(12);Q[q].forEach((iv,k)=>v[(r+iv)%12]=k===0?1.1:1);return norm([...v])});
+ const S=CHN.length+1,dp=[],bp=[];const em=i=>{const c=norm([...BC[i]]),b=norm([...BB[i]]),low=BE[i]<emax*.01;return CHN.map(([r,q],s)=>{let v=0;for(let p=0;p<12;p++)v+=c[p]*TPL[s][p];return v+.25*b[r]-(q.length>1||q==='7'?.08:0)-(low?1:0)}).concat([low?1:-.5])};
+ for(let i=0;i<nb;i++){const e=em(i);if(!i){dp.push(e);bp.push(e.map((_,s)=>s));continue}const pv=dp[i-1];let bm=0;for(let s=1;s<S;s++)if(pv[s]>pv[bm])bm=s;const d=[],b=[];for(let s=0;s<S;s++){const stay=pv[s],sw=pv[bm]-.22;if(stay>=sw){d.push(stay+e[s]);b.push(s)}else{d.push(sw+e[s]);b.push(bm)}}dp.push(d);bp.push(b)}
+ let st=0;const last=dp[nb-1];for(let s=1;s<S;s++)if(last[s]>last[st])st=s;const path=[];for(let i=nb-1;i>=0;i--){path.unshift(st);st=bp[i][st]}
+ const tot=new Float64Array(12);BC.forEach(c=>c.forEach((v,p)=>tot[p]+=v));let kb={r:-9};for(let k=0;k<12;k++)[[false,KS_MA],[true,KS_MI]].forEach(([mi,pr])=>{const r=corr(tot,pr,k);if(r>kb.r)kb={r,k,mi}});
+ const flat=[5,10,3,8,1].includes(kb.mi?(kb.k+3)%12:kb.k);const bc=path.map(s=>s===CHN.length?'N':(flat?FLAT:SHARP)[CHN[s][0]]+CHN[s][1]);
+ /* 4. ô đầu và nhịp */
+ const chg=bc.map((c,i)=>i>0&&c!==bc[i-1]&&c!=='N'?1:0),fit=(num,o)=>{let a=0,b=0;chg.forEach((c,i)=>{if(!c)return;((i-o)%num+num)%num===0?a++:b++});return a/(a+b||1)};
+ let best={f:-1,num:4,o:0};[4,3].forEach(num=>{for(let oo=0;oo<num;oo++){const f=fit(num,oo)-(num===3?.15:0);if(f>best.f)best={f,num,o:oo}}});
+ /* 5. giai điệu ước lượng */
+ /* dò cao độ bằng Viterbi: ưu tiên giọng trên cùng, phạt nhảy quãng xa, có trạng thái "không hát" */
+ const NS=MH-ML+2,mx=mel.map(v=>Math.max(...v)),srt=[...mx].sort((a,b)=>a-b),thr=srt[Math.floor(srt.length*.55)]||1e-9,emx=Math.max(...en)||1;let pv=new Float64Array(NS),bk2=[];
+ for(let j=0;j<mel.length;j++){const v=mel[j],loud=mx[j]>=thr&&en[j]>emx*.002,e=new Float64Array(NS);for(let s=0;s<NS-1;s++)e[s]=loud?v[s]/mx[j]:-1;e[NS-1]=loud?.55:1;
+  const cur=new Float64Array(NS),b=new Int16Array(NS);for(let s=0;s<NS;s++){let best=-1e9,bi=0;for(let r=0;r<NS;r++){let c=pv[r];if(s===NS-1||r===NS-1)c-=s===r?0:.25;else{const d=Math.abs(s-r);c-=d*.035+(d>7?.25:0)+(d===12?.2:0)}if(c>best){best=c;bi=r}}cur[s]=best+e[s];b[s]=bi}bk2.push(b);pv=cur}
+ let ss=0;for(let s=1;s<NS;s++)if(pv[s]>pv[ss])ss=s;const pm=new Array(mel.length);for(let j=mel.length-1;j>=0;j--){pm[j]=ss===NS-1?0:ML+ss;ss=bk2[j][ss]}
+ const notes=[];for(let j=0;j<pm.length;){const m=pm[j];let k=j;while(k<pm.length&&pm[k]===m)k++;if(m&&k-j>=3)notes.push([+ft(j).toFixed(3),+((k-j)*H2/SR).toFixed(3),m]);j=k}
+ prog(100);
+ const ib=[];for(let i=1;i<nb;i++)ib.push(bt[i]-bt[i-1]);ib.sort((a,b)=>a-b);const bpm=Math.round(60/(ib[ib.length>>1]||.6));
+ return{bt:bt.map(v=>+v.toFixed(3)),bc,mel:notes,num:best.num,o:best.o,bpm,key:[kb.k,kb.mi?1:0],flat:flat?1:0}}
+/* dựng bản nhạc (nốt, hợp âm theo ô) từ kết quả nghe */
+const FIFTHS={0:0,7:1,2:2,9:3,4:4,11:5,6:6,5:-1,10:-2,3:-3,8:-4,1:-5};
+function audShift(a){return a.o>0?a.num-a.o:0}
+function audBars(a){const sh=audShift(a),nb=a.bt.length,bars=Math.ceil((nb+sh)/a.num),out=[];
+ for(let k=0;k<bars;k++){const beats=[];for(let q=0;q<a.num;q++){const i=k*a.num+q-sh;if(i>=0&&i<nb)beats.push(a.bc[i])}
+  const maj=arr=>{const c={};arr.filter(x=>x&&x!=='N').forEach(x=>c[x]=(c[x]||0)+1);let b=null;Object.keys(c).forEach(x=>{if(!b||c[x]>c[b])b=x});return b};
+  let segs=[[0,maj(beats)]];if(a.num===4&&beats.length===4){const h1=maj(beats.slice(0,2)),h2=maj(beats.slice(2));if(h1&&h2&&h1!==h2&&beats[0]===beats[1]&&beats[2]===beats[3])segs=[[0,h1],[2,h2]]}
+  out.push(segs)}return out}
+function audBuild(sc){const a=sc.aud,sh=audShift(a),nb=a.bt.length,bars=audBars(a),hm=[];let last=null;
+ bars.forEach((segs,k)=>segs.forEach(([q,c])=>{if(c&&c!==last){hm.push([k*a.num+q,c]);last=c}}));
+ const toB=t=>{let i=0;while(i+1<nb&&a.bt[i+1]<=t)i++;const d=(i+1<nb?a.bt[i+1]:a.bt[i]+60/a.bpm)-a.bt[i];return i+(t-a.bt[i])/d+sh},q2=v=>Math.round(v*2)/2;
+ let R=[];a.mel.forEach(([t,d,m])=>{const b0=q2(toB(t)),b1=q2(toB(t+d));if(b0<0)return;R.push([b0,Math.max(.5,b1-b0),m])});R.sort((x,y)=>x[0]-y[0]);
+ const R2=[];R.forEach(n=>{const p=R2[R2.length-1];if(p&&n[0]<p[0]+1e-6){if(n[1]>p[1])R2[R2.length-1]=n;return}if(p&&p[0]+p[1]>n[0])p[1]=n[0]-p[0];if(p&&p[2]===n[2]&&Math.abs(p[0]+p[1]-n[0])<1e-6&&p[1]<1){p[1]+=n[1];return}R2.push(n)});
+ if(R2.length){const md=[...R2.map(n=>n[2])].sort((x,y)=>x-y)[R2.length>>1],sh8=Math.round((70-md)/12)*12;R2.forEach(n=>{n[2]+=sh8;while(n[2]>md+sh8+10)n[2]-=12;while(n[2]<md+sh8-10)n[2]+=12})}
+ const L=[];hm.forEach(([t,c],i)=>{const e=i+1<hm.length?hm[i+1][0]:bars.length*a.num,ch=pc(c);if(!ch)return;const v=lhVoicing(ch),fm=lhF(v);for(let s=t;s<e;s=(Math.floor(s/a.num+1e-9)+1)*a.num){const d=Math.min(e,(Math.floor(s/a.num+1e-9)+1)*a.num)-s;v.forEach(m=>L.push([s,d,m,'L',+Object.keys(fm).find(k=>fm[k]===m)||0,0]))}});
+ const old=new Map((sc.n||[]).filter(x=>x[3]==='R'&&x[4]&&!x[5]).map(x=>[x[0]+':'+x[2],x[4]]));
+ sc.n=[...R2.map(([t,d,m])=>{const f=old.get(t+':'+m);return[t,d,m,'R',f||0,f?0:1]}),...L];sc.hm=hm;sc.num=a.num;sc.den=4;sc.bpm=a.bpm;
+ sc.minor=!!a.key[1];sc.fifths=FIFTHS[a.key[1]?(a.key[0]+3)%12:a.key[0]];if(!sc.n.length)sc.n=[[0,a.num,60,'R',1,1]];
+ sc.n.forEach(x=>{if(x[3]==='R'&&x[5])x[4]=0});analyze(sc);return sc}
+/* ---------- màn nghe lại và sửa hợp âm ---------- */
+const auEl=new Audio();auEl.preload='auto';let auURL=null,auRAF=0,auPick=-1;
+async function auLoad(sc){auEl.pause();if(auURL){URL.revokeObjectURL(auURL);auURL=null}try{const b=await idb.get(sc.id);if(b){auURL=URL.createObjectURL(b);auEl.src=auURL;return true}}catch(e){}auEl.removeAttribute('src');return false}
+function auChordAt(a,beat,bars){bars=bars||audBars(a);const k=Math.floor(beat/a.num),q=beat-k*a.num,segs=bars[k]||[];let c=null;segs.forEach(([s,n])=>{if(q>=s&&n)c=n});return c}
+function audCard(sc){const a=sc.aud,bars=audBars(a),cur=a.key;
+ return `<div class="ok-box" style="margin:0 0 10px"><b>Bản thu: app tự nghe.</b> Hợp âm thường đúng khoảng 6–7/10, giai điệu chỉ là ước lượng. Bấm <b>Phát</b> để nghe lại, hợp âm sẽ sáng theo; chạm vào ô nào nghe sai để sửa.</div>
+ <div class="row"><button class="btn" id="auPlay">▶ Phát</button><select id="auRate" aria-label="Tốc độ phát"><option value="1">Tốc độ gốc</option><option value=".85">Chậm 85%</option><option value=".7">Chậm 70%</option></select>
+  <span class="mut" id="auTime"></span></div>
+ <div class="now-ch" style="margin:10px 0"><div class="big" id="auCur">–</div><div class="nx" id="auNext"></div></div>
+ <div class="chlist" id="auBars" style="gap:6px">${bars.map((segs,k)=>`<button class="chip" data-k="${k}" style="min-height:40px;padding:4px 10px"><span class="mut">ô${k+1}</span> <b>${segs.map(s=>s[1]||'–').map(esc).join(' → ')}</b></button>`).join('')}</div>
+ <div class="row" id="auEdit" hidden style="margin-top:8px"><b id="auEditLb"></b><select id="auEditSel"></select><button class="chip" id="auEditX">Xong</button></div>
+ <details style="margin-top:10px"><summary>Chỉnh nhịp, ô đầu, link YouTube</summary>
+  <div class="row" style="margin-top:8px"><label class="sl">Nhịp <select id="auNum"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select></label>
+   <button class="btn alt" id="auOm">Ô 1 bắt đầu sớm 1 phách</button><button class="btn alt" id="auOp">muộn 1 phách</button></div>
+  <p class="mut">Tempo app nghe được: <b>${a.bpm}</b>. Nếu hợp âm hay đổi ở giữa ô, thử dịch ô 1 sớm hoặc muộn một phách.</p>
+  <div class="row"><input type="text" id="auYt" placeholder="Dán link YouTube của bài" value="${esc(a.yt||'')}" class="grow"><button class="btn alt" id="auYtGo">Mở YouTube</button></div></details>
+ <p class="mut" id="auMiss" hidden>File âm thanh không có trên máy này. <button class="chip" id="auRe">Chọn lại file để nghe</button></p>`}
+function audWire(sc){const a=sc.aud,sh=()=>audShift(a);auLoad(sc).then(ok=>{$('#auMiss').hidden=ok;$('#auPlay').disabled=!ok});
+ const rebuild=()=>{const p=!auEl.paused;audBuild(sc);saveSC();scInfo();scLoad();if(p)auStart()};
+ $('#auNum').value=a.num;$('#auNum').onchange=e=>{a.num=+e.target.value;a.o=a.o%a.num;rebuild()};
+ $('#auOm').onclick=()=>{a.o=(a.o+1)%a.num;rebuild()};$('#auOp').onclick=()=>{a.o=(a.o-1+a.num)%a.num;rebuild()};
+ $('#auYt').onchange=e=>{a.yt=e.target.value.trim();saveSC()};$('#auYtGo').onclick=()=>{const u=$('#auYt').value.trim();if(/^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//.test(u)){a.yt=u;saveSC();window.open(u,'_blank','noopener')}else toast('Hãy dán link YouTube (youtube.com hoặc youtu.be).')};
+ $('#auRate').onchange=e=>auEl.playbackRate=+e.target.value;
+ $('#auPlay').onclick=()=>{if(auEl.paused)auStart();else auStop()};
+ $('#auRe').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='audio/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;await idb.put(sc.id,f);const ok=await auLoad(sc);$('#auMiss').hidden=ok;$('#auPlay').disabled=!ok};i.click()};
+ const roots=(sc.flat?FLAT:SHARP),inKey=(()=>{const k=a.key[0],mi=a.key[1],sc7=mi?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11],qs=mi?['m','dim','','m','m','','']:['','m','m','','','m','dim'];const l=sc7.map((iv,i)=>roots[(k+iv)%12]+(qs[i]==='dim'?'':qs[i]));if(mi)l.push(roots[(k+7)%12]+'7');else l.push(roots[(k+9)%12]+'7',roots[(k+4)%12]+'7',roots[(k+2)%12]+'7');return[...new Set(l)]})();
+ $('#auEditSel').innerHTML=`<optgroup label="Trong giọng">${inKey.map(c=>`<option>${c}</option>`).join('')}</optgroup><optgroup label="Tất cả">${CHN.map(([r,q])=>roots[r]+q).map(c=>`<option>${c}</option>`).join('')}<option value="N">(không có hợp âm)</option></optgroup>`;
+ $$('#auBars .chip').forEach(b=>b.onclick=()=>{auPick=+b.dataset.k;$$('#auBars .chip').forEach(x=>x.classList.toggle('on',x===b));$('#auEdit').hidden=false;$('#auEditLb').textContent='Ô '+(auPick+1)+':';const segs=audBars(a)[auPick]||[];$('#auEditSel').value=(segs[0]&&segs[0][1])||'N';
+  const i0=Math.max(0,auPick*a.num-sh());if(a.bt[i0]!=null){auEl.currentTime=Math.max(0,a.bt[i0]-.1)}});
+ $('#auEditSel').onchange=e=>{if(auPick<0)return;const v=e.target.value;for(let q=0;q<a.num;q++){const i=auPick*a.num+q-sh();if(i>=0&&i<a.bc.length)a.bc[i]=v}const k=auPick;rebuild();toast('Đã sửa ô '+(k+1)+' thành '+(v==='N'?'không có hợp âm':v)+'.')};
+ $('#auEditX').onclick=()=>{auPick=-1;$('#auEdit').hidden=true;$$('#auBars .chip').forEach(x=>x.classList.remove('on'))};
+ auEl.onpause=auEl.onended=()=>{const b=$('#auPlay');if(b)b.textContent='▶ Phát';cancelAnimationFrame(auRAF)}}
+function auStart(){if(!auEl.src)return;A();auEl.play().catch(()=>{});$('#auPlay').textContent='⏸ Dừng';const sc=scCur,a=sc&&sc.aud;if(!a)return;const sh=audShift(a),bars=audBars(a);
+ const loop=()=>{const t=auEl.currentTime;let i=0;while(i+1<a.bt.length&&a.bt[i+1]<=t)i++;const beat=i+sh,k=Math.floor(beat/a.num);
+  $$('#auBars .chip').forEach(x=>{const on=+x.dataset.k===k;x.style.outline=on?'3px solid var(--red)':'';if(on&&x.dataset.cur!=='1'){x.dataset.cur='1';x.scrollIntoView({block:'nearest',inline:'nearest'})}if(!on)x.dataset.cur=''});
+  const c=auChordAt(a,beat,bars);let nx=null;for(let b=beat+1;b<beat+a.num*4;b++){const z=auChordAt(a,b,bars);if(z&&z!==c){nx=z;break}}
+  const cu=$('#auCur');if(cu){cu.textContent=c||'–';$('#auNext').textContent=nx?'→ '+nx:'';$('#auTime').textContent=`ô ${k+1} · phách ${((beat%a.num)+a.num)%a.num+1}`}
+  if(!auEl.paused)auRAF=requestAnimationFrame(loop)};cancelAnimationFrame(auRAF);auRAF=requestAnimationFrame(loop)}
+function auStop(){auEl.pause()}
+async function addAudio(f){const box=$('#scInfo');box.innerHTML=`<div class="card"><b>Đang nghe "${esc(f.name)}"…</b><div style="height:10px;background:var(--line);border-radius:6px;margin-top:10px;overflow:hidden"><div id="auProg" style="height:100%;width:0;background:var(--red);transition:width .2s"></div></div><p class="mut" id="auProgT">Bài 4 phút mất khoảng 10–30 giây. Anh giữ màn hình mở.</p></div>`;
+ $$('#pn2 > .stage, #pn2 > .row, #scCtl, #scSec').forEach(e=>e.hidden=true);
+ const a=await analyzeAudio(f,p=>{const b=$('#auProg');if(b)b.style.width=p+'%'});
+ const sc={id:'a'+Date.now().toString(36),t:f.name.replace(/\.[^.]+$/,''),src:'Bản thu',aud:a,n:[]};audBuild(sc);
+ try{await idb.put(sc.id,f)}catch(e){toast('Không lưu được file âm thanh để nghe lại; phần hợp âm vẫn dùng được.')}
+ SC.push(sc);if(!saveSC()){SC.pop();throw new Error('Bộ nhớ đầy.')}scCur=sc;scSecI=-1;CFG.sc=sc.id;saveCfg();scShow();toast('Đã nghe xong "'+sc.t+'": giọng '+KEYVN(a.key[0],a.key[1],a.flat)+', tempo '+a.bpm+'. Anh bấm Phát để kiểm tra hợp âm.',6000)}
+
 let pnMode=1;
 function setPnMode(v){pnMode=v;$$('#pnMode .chip').forEach(x=>x.classList.toggle('on',+x.dataset.m===v));$('#pn1').hidden=v!==1;$('#pn2').hidden=v<2;$('#pn3').hidden=v!==3;$$('.thOnly').forEach(e=>e.hidden=v===3);$('#fgEdit').hidden=true;$$('#pn2 > .stage, #pn2 > .row').forEach(e=>e.hidden=false);stopPnPlay();thStop();fitKBs();
  if(v===1)drawPn();else if(v===2){thEv=parseTH(TH[th.i]);thPl=planTH(thEv);thU=46;th.pos=-1;drawTh()}else scShow()}
 $$('#pnMode .chip').forEach(b=>b.onclick=()=>setPnMode(+b.dataset.m));
 {const h1=handlers['piano'];handlers['piano']=(m,on,src,t)=>pnMode>=2?thIn(m,on):h1(m,on,src,t)}
-enter['piano']=()=>pnMode===3?scShow():pnMode===2?drawTh():drawPn();leave['piano']=()=>{stopPnPlay();thStop()};
+enter['piano']=()=>pnMode===3?scShow():pnMode===2?drawTh():drawPn();leave['piano']=()=>{stopPnPlay();thStop();auStop()};
 
 
 /* =============== STYLES / PLAYER =============== */
@@ -1283,6 +1414,7 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches){KBS.forEach(k=>{const
 /* =============== PHIÊN BẢN =============== */
 /* Mỗi lần cập nhật: thêm 1 dòng lên đầu VERS và tăng CACHE trong sw.js cho cùng số (pto-vN). */
 const VERS=[
+ ['v5','29/11/2026','Nghe bản thu: thêm file mp3 / m4a / wav, app tự tìm tempo, phách, giọng, hợp âm từng ô và giai điệu (ước lượng), tạo bài tập. Nghe lại bản thu với hợp âm chạy theo, sửa hợp âm từng ô, chỉnh nhịp và ô đầu, phát chậm, gắn link YouTube để nghe đối chiếu.'],
  ['v4','29/11/2026','Đổi tên app thành MUSIC BOX · Phòng tập nhạc của Thắng, biểu tượng mới. Hiện số phiên bản, bấm vào để xem có gì mới. Báo khi app vừa cập nhật.'],
  ['v3','29/11/2026','Mục Bản nhạc trong Luyện Piano: thêm file MIDI / MusicXML, app tự phân tích (giọng, hợp âm, độ khó, đoạn khó), hướng dẫn tập từng đoạn 4 ô, gợi ý số ngón và sửa được, kiểu organ.'],
  ['v2','29/11/2026','Thanh tab dưới đáy trên điện thoại, bàn phím tự co giãn đủ 61 phím, bố cục rộng cho tablet và máy tính, chế độ xoay ngang. Tự nối lại đàn, phát tiếng qua đàn. Bàn phím máy tính làm phím đàn. Sao lưu / khôi phục. Giữ sáng màn hình.'],
