@@ -1,5 +1,5 @@
-const CACHE = 'pto-v12';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'pto-v13';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-any-192.png', './icon-any-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
@@ -11,9 +11,12 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  // Mạng chậm quá 2,5 giây thì mở ngay bản đã lưu (bản mới vẫn tải ngầm và lưu cho lần sau).
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); return r; })
-      .catch(() => caches.match('./index.html')));
+    const net = fetch(req).then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); } return r; });
+    const slow = new Promise(ok => setTimeout(ok, 2500)).then(() => caches.match('./index.html')).then(hit => hit || net);
+    e.respondWith(Promise.race([net, slow]).catch(() => caches.match('./index.html')));
+    e.waitUntil(net.catch(() => {}));
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
