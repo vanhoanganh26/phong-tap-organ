@@ -544,6 +544,7 @@ header .chips{flex-wrap:nowrap;flex:none}#metBtn{display:inline-flex;align-items
 <!-- ================= GUITAR ================= -->
 <section id="s-guitar" data-t="guitar">
   <h2>Guitar</h2>
+  <div class="row" style="margin-bottom:8px"><label class="sl">Tiếng đàn <select id="gtTone"></select></label><button class="btn alt" id="gtToneTry">▶ Nghe thử</button></div>
   <div class="chips sc" id="gtMode"><button class="chip" data-g="tune">Lên dây</button><button class="chip" data-g="chord">Thế bấm hợp âm</button><button class="chip" data-g="sty">Quạt & móc theo điệu</button><button class="chip" data-g="lead">Lead & gam</button><button class="chip" data-g="fb">Bản đồ cần đàn</button><button class="chip" data-g="road">Lộ trình</button></div>
   <div id="gt-tune">
     <div class="stage">
@@ -677,7 +678,7 @@ function natRange(a,b){const A=pn(a).dia,B=pn(b).dia,r=[];for(let d=A;d<=B;d++)r
 
 /* ---------- âm thanh ---------- */
 let ac,mg,noiseBuf;
-function A(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});const c=ac.createDynamicsCompressor();mg=ac.createGain();mg.gain.value=.8;mg.connect(c);c.connect(ac.destination);noiseBuf=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state==='suspended')ac.resume();return ac}
+function A(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});const c=ac.createDynamicsCompressor();mg=ac.createGain();mg.gain.value=.8;mg.connect(c);c.connect(ac.destination);noiseBuf=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;if(/guitar/.test(location.hash))setTimeout(gtWarm,0)}if(ac.state==='suspended')ac.resume();return ac}
 const hz=m=>440*2**((m-69)/12);
 function env(t,a,peak,dur){const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0008,t+dur);g.connect(mg);return g}
 function tone(m,t,dur=.9,vol=.25){A();t=t||ac.currentTime;if(outOK()){midiNote(m,t,dur,vol);return}if(LVOICE){voiceTone(m,t,dur,vol,LVOICE);return}const g=env(t,.006,vol,dur);[[1,'triangle',1],[2,'sine',.35],[3,'sine',.12]].forEach(([k,ty,v])=>{const o=ac.createOscillator(),gg=ac.createGain();o.type=ty;o.frequency.value=hz(m)*k;gg.gain.value=v;o.connect(gg);gg.connect(g);o.start(t);o.stop(t+dur+.05)})}
@@ -1635,7 +1636,7 @@ function drawSong(){const so=S.songs[sg.i];if(!so)return;$('#sgHead').textConten
 function markCur(keep){const els=$$('#sgView .ch[data-c]');els.forEach(e=>e.classList.remove('cur'));if(!sg.cur||!els.length)return;
  if(!keep||sg.pos<0||!els[sg.pos]||els[sg.pos].dataset.c!==sg.cur){let i=-1;for(let k=1;k<=els.length;k++){const j=(Math.max(sg.pos,-1)+k+els.length)%els.length;if(els[j].dataset.c===sg.cur){i=j;break}}if(i<0)return;sg.pos=i}
  const el=els[sg.pos];el.classList.add('cur');if($('#sgScrollM').value==='2'){const v=$('#sgView');v.scrollTop=Math.max(0,el.offsetTop-v.offsetTop-v.clientHeight/3)}}
-function sgSet(n,sound,keep){sg.cur=n;markCur(keep);if(!Player.on&&sound){const c=pc(n);if(c)midVoicing(c).forEach(m=>tone(m,0,1,.16))}}
+function sgSet(n,sound,keep){sg.cur=n;markCur(keep);if(!Player.on&&sound){const c=pc(n);if(c){if(CFG.sgInst==='g'){const sh=gShape(n);if(sh){A();gStrum(sh,ac.currentTime);return}}midVoicing(c).forEach(m=>tone(m,0,1,.16))}}}
 $('#sgList').onchange=e=>{sg.i=+e.target.value;sg.tr=0;drawSong()};
 $('#sgUp').onclick=()=>{sg.tr=(sg.tr+1)%12;drawSong()};$('#sgDn').onclick=()=>{sg.tr=(sg.tr+11)%12;drawSong()};
 $('#sgNew').onclick=()=>{sg.edit=-1;$('#sgTitle').value='';$('#sgText').value='';$('#sgEditor').hidden=false;$('#sgTitle').focus()};
@@ -1681,8 +1682,72 @@ function guitarSVG(sh,w=96,opt={}){const s6=w/7.2,x0=s6*1.1,fh=w*.2,y0=w*.3,used
  if(opt.label!==false)s+=`<text x="${w/2}" y="${w*.13}" text-anchor="middle" font-size="${w*.15}" font-weight="800" fill="currentColor">${esc(sh.n)}</text>`;
  return s+'</svg>'}
 const gNotes=sh=>sh.f.map((v,i)=>v<0?null:GTUNE[i]+v);
-function gPluck(m,t,d=1.4,v=.2){tone(m,t,d,v)}
-function gStrum(sh,t,dir=1,v=.16,strings){const ns=gNotes(sh).map((m,i)=>[m,i]).filter(([m,i])=>m!=null&&(!strings||strings.includes(i)));(dir>0?ns:[...ns].reverse()).forEach(([m],k)=>gPluck(m,t+k*.012,1.2,v))}
+/* =============== TIẾNG GUITAR THẬT HƠN (v11): mô phỏng dây gảy Karplus–Strong =============== */
+/* Mỗi nốt: một đoạn tiếng ồn ngắn (cú gảy) chạy vòng qua "dây" có độ trễ đúng 1 chu kỳ cao độ, mỗi vòng mất bớt năng lượng và tiếng cao
+   → tiếng tắt dần tự nhiên như dây thật. Sau đó qua "thùng đàn" (lọc cộng hưởng) hoặc "ampli" (méo tiếng) và một chút vang phòng.
+   Mỗi dây chỉ kêu một nốt: gảy lại dây đang ngân thì nốt cũ tắt, quạt có độ lệch thời gian và lực khác nhau giữa các dây. */
+const GTONES={steel:{n:'Guitar dây sắt (acoustic)',t60:4.2,a:.47,ex:'bright',pos:.13,lp:4800,body:[[105,2,1.2],[3000,2.5,1]],rv:.15},
+ nylon:{n:'Guitar dây nylon (classic)',t60:3.2,a:.36,ex:'soft',pos:.18,lp:3200,body:[[100,2,1.2],[1200,-2,1]],rv:.19},
+ clean:{n:'Guitar điện clean',t60:6,a:.48,ex:'pick',pos:.1,lp:3800,body:[[180,2,1],[2500,2,1]],rv:.12,el:1},
+ jazz:{n:'Guitar điện jazz (ấm)',t60:5,a:.4,ex:'soft',pos:.2,lp:1900,body:[[150,3,1]],rv:.12,el:1},
+ od:{n:'Guitar điện overdrive (lead)',t60:7,a:.5,ex:'pick',pos:.12,lp:3400,body:[[700,4,.8]],rv:.16,el:1,drive:28}};
+const GBUF=new Map(),GBUS=new Map(),GSV=[];
+const gtType=()=>GTONES[CFG.gtone]?CFG.gtone:'steel';
+/* gtBuf: dây gảy Karplus–Strong hai mặt phẳng rung (dây rung hai hướng hơi lệch nhau → tiếng "thở", ngân sau dài hơn), hai lớp lực gảy (nhẹ: ấm, mạnh: sáng), có tiếng móng/phím gảy ở đầu nốt */
+function gtBuf(ctx,type,m,mute,hard){const T=GTONES[type],sr=ctx.sampleRate,k=type+m+(mute?'x':'')+(hard?'h':'')+sr;if(GBUF.has(k))return GBUF.get(k);
+ const f=hz(m),P=sr/f,t60=mute?.09:T.t60*Math.pow(82/f,.45),t2=mute?.1:t60*1.7,len=Math.min(Math.ceil(sr*Math.min(t2*1.1,6)),sr*6),b=ctx.createBuffer(1,len,sr),y=b.getChannelData(0);
+ /* hình dạng dây lúc buông tay: tam giác đỉnh ở chỗ gảy (như dây thật) + một ít nhiễu; ngón mềm/gảy nhẹ làm tròn đỉnh nhiều hơn → ấm hơn */
+ const N=Math.ceil(P),ex=new Float32Array(N),pp=Math.max(2,Math.round(N*T.pos)),soft=T.ex==='soft'||mute,nz=T.ex==='pick'?.8:T.ex==='bright'?.75:.65;let lp=0;
+ for(let i=0;i<N;i++){const tri=i<pp?i/pp:(N-i)/(N-pp);const r=Math.random()*2-1;lp+=(r-lp)*(soft?.5:hard?.85:.45);ex[i]=tri*(1-nz)+lp*nz}
+ const pas=mute?3:soft?(hard?0:1):(hard?0:1),w=Math.max(1,Math.round(N/(soft?40:60)));
+ for(let k=0;k<pas;k++){const c=ex.slice();for(let i=0;i<N;i++){let sum=0;for(let j=-w;j<=w;j++)sum+=c[(i+j+N)%N];ex[i]=sum/(2*w+1)}}
+ if(T.ex==='pick'){ex[pp]+=hard?.5:.3;ex[pp+1]-=hard?.25:.15}
+ let mu=0;for(let i=0;i<N;i++)mu+=ex[i];mu/=N;let mx=0;for(let i=0;i<N;i++){ex[i]-=mu;mx=Math.max(mx,Math.abs(ex[i]))}for(let i=0;i<N;i++)ex[i]/=mx||1;
+ const ks=(D,gp,a)=>{const z=new Float32Array(len),rd=n=>{if(n<0)return 0;const i=Math.floor(n),fr=n-i;return z[i]*(1-fr)+(i+1<len?z[i+1]:0)*fr};
+  for(let n=0;n<len;n++)z[n]=(n<N?ex[n]*.6:0)+(n>=N?gp*(a*rd(n-D)+(1-a)*rd(n-D-1)):0);return z};
+ const z1=ks(P-.5,Math.pow(10,-3/(t60*f)),T.a),z2=mute?null:ks(P*1.0008-.5,Math.pow(10,-3/(t2*f)),T.a*.92);
+ for(let n=0;n<len;n++)y[n]=z1[n]+(z2?z2[n]*.32:0);
+ /* tiếng móng/phím gảy: vệt nhiễu rất ngắn ở đầu nốt */
+ const nl=Math.floor(sr*(T.ex==='pick'?.004:.007)),na=(T.ex==='pick'?.22:T.ex==='bright'?.14:.07)*(hard?1.3:.8);let h=0,pr=0;
+ for(let n=0;n<nl&&n<len;n++){const r=Math.random()*2-1;h=T.ex==='soft'?h+(r-h)*.25:r-pr;pr=r;y[n]+=h*na*(1-n/nl)}
+ let pk=0;for(let n=0;n<len;n++)pk=Math.max(pk,Math.abs(y[n]));const s=pk?1/pk:1;for(let n=0;n<len;n++)y[n]*=s;for(let n=0;n<Math.min(24,len);n++)y[n]*=n/24;
+ if(GBUF.size>500)GBUF.clear();GBUF.set(k,b);return b}
+/* thùng đàn mộc: đáp ứng xung tổng hợp từ các mode cộng hưởng (lỗ thoát âm ~100 Hz, mặt đàn ~200 Hz, các mode cao hơn tắt nhanh) */
+const GBODY={steel:[[98,.9,.09],[195,.55,.07],[230,.45,.06],[385,.3,.04],[540,.22,.03],[820,.14,.02],[1150,.1,.015],[2300,.06,.008],[3400,.04,.005]],
+ nylon:[[96,.6,.08],[190,.45,.07],[215,.4,.06],[360,.28,.04],[480,.2,.03],[700,.12,.02],[1000,.06,.012]]};
+function gBodyIR(ctx,type){const md=GBODY[type],sr=ctx.sampleRate,L=Math.floor(sr*.35),b=ctx.createBuffer(1,L,sr),d=b.getChannelData(0);d[0]=1;
+ md.forEach(([fr,am,dc])=>{const w=2*Math.PI*fr/sr,ph=Math.random()*6.28;for(let i=1;i<L;i++)d[i]+=am*.012*Math.sin(w*i+ph)*Math.exp(-i/(dc*sr))});return b}
+function gtBus(ctx,type){const k=type+'|'+(ctx===ac?'':'off'+ctx.sampleRate);if(GBUS.has(k)&&GBUS.get(k).ctx===ctx)return GBUS.get(k).inp;const T=GTONES[type],inp=ctx.createGain();let node=inp;
+ if(T.drive){const ws=ctx.createWaveShaper(),c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;c[i]=Math.tanh(x*T.drive)/Math.tanh(T.drive)}ws.curve=c;ws.oversample='2x';const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;node.connect(hp);hp.connect(ws);node=ws}
+ if(GBODY[type]){const cb=ctx.createConvolver();cb.normalize=false;cb.buffer=gBodyIR(ctx,type);node.connect(cb);node=cb}
+ T.body.forEach(([fr,gn,qq])=>{const p=ctx.createBiquadFilter();p.type='peaking';p.frequency.value=fr;p.gain.value=gn;p.Q.value=qq;node.connect(p);node=p});
+ const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=T.lp;lp.Q.value=.6;node.connect(lp);
+ const out=ctx.createGain();out.gain.value=(T.drive?.35:1)*(T.bodyG||1);lp.connect(out);const dest=ctx===ac?mg:ctx.destination;out.connect(dest);
+ const cv=ctx.createConvolver(),sr=ctx.sampleRate,L=Math.floor(sr*1.4),ir=ctx.createBuffer(2,L,sr);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let z=0;for(let i=0;i<L;i++){z+=((Math.random()*2-1)-z)*(.5-.4*i/L);d[i]=z*Math.pow(1-i/L,3.2)}}cv.buffer=ir;const wet=ctx.createGain();wet.gain.value=T.rv;out.connect(cv);cv.connect(wet);wet.connect(dest);
+ GBUS.set(k,{ctx,inp});return inp}
+/* gtNote: chơi một nốt guitar. o: {type, vol, dur (thả tay sau dur giây), str (dây 0–5 để tắt nốt cũ cùng dây), bend (nửa cung), vib, leg (búng/kéo/trượt: không gảy lại), from (cao độ trượt từ), mute} */
+function gtNote(m,t,o={},ctx){ctx=ctx||(A(),ac);const type=o.type||gtType(),base=m-(o.bend||0),vol=o.vol==null?.3:o.vol,hard=vol>=.22&&!o.leg,src=ctx.createBufferSource();src.buffer=gtBuf(ctx,type,base,o.mute,hard);
+ const g=ctx.createGain(),v=vol*(o.leg?.7:1)*(.92+Math.random()*.16);g.gain.setValueAtTime(v,t);src.connect(g);
+ let out=g;if(ctx.createStereoPanner){const pn=ctx.createStereoPanner();pn.pan.value=o.str!=null?(2.5-o.str)*.09:0;g.connect(pn);out=pn}out.connect(gtBus(ctx,type));
+ /* dây vừa gảy mạnh hơi căng lên một chút rồi trở về cao độ (rõ ở đàn mộc) */
+ if(!o.bend&&o.from==null&&!o.leg&&!o.mute&&!GTONES[type].el){src.playbackRate.setValueAtTime(1+(hard?.0025:.0012),t);src.playbackRate.setTargetAtTime(1,t,.05)}
+ if(o.bend){src.playbackRate.setValueAtTime(1,t+.04);src.playbackRate.linearRampToValueAtTime(Math.pow(2,o.bend/12),t+.2)}
+ if(o.from!=null&&o.from!==m){src.playbackRate.setValueAtTime(Math.pow(2,(o.from-m)/12),t);src.playbackRate.linearRampToValueAtTime(1,t+.09)}
+ if(o.vib){const l=ctx.createOscillator(),lg=ctx.createGain();l.frequency.value=5.6;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(.007,t+.35);l.connect(lg);lg.connect(src.playbackRate);l.start(t);l.stop(t+(o.dur||2)+.3)}
+ if(o.dur){g.gain.setValueAtTime(v,t+o.dur);g.gain.setTargetAtTime(0,t+o.dur,.035)}
+ if(o.str!=null&&ctx===ac){const p=GSV[o.str];if(p&&p.t<t){try{p.g.gain.cancelScheduledValues(t);p.g.gain.setTargetAtTime(0,t,.012)}catch(e){}}GSV[o.str]={g,t}}
+ src.start(t);src.stop(t+src.buffer.duration+.05);return src}
+function gPluck(m,t,d,v=.2,str){gtNote(m,t||(A(),ac.currentTime),{vol:v*1.4,str:str!=null?str:GTUNE.reduce((bi,x,i)=>m>=x&&m-x<=17?i:bi,0)})}
+/* quạt: xuống từ dây trầm, lên từ dây cao (3–4 dây); mỗi dây lệch 7–14 ms, lực khác nhau một chút */
+function gStrum(sh,t,dir=1,v=.16,strings,ctx){const ns=gNotes(sh).map((m,i)=>[m,i]).filter(([m,i])=>m!=null&&(!strings||strings.includes(i))),seq=dir>0?ns:[...ns].reverse(),sp=(dir>0?.011:.008)*(.85+Math.random()*.3);
+ seq.forEach(([m,i],k)=>{const acc=dir>0?(i<=2?1.08:.95):(i>=4?1.05:.85);gtNote(m,t+k*sp+Math.random()*.003,{vol:v*1.5*acc,str:i},ctx)})}
+/* chặn tiếng: lòng bàn tay chặn dây rồi quạt, tiếng "chát" ngắn */
+function gMute(sh,t,ctx){ctx=ctx||(A(),ac);gNotes(sh).forEach((m,i)=>{if(m!=null)gtNote(m,t+i*.006,{vol:.22,mute:1,str:i},ctx)});
+ const nb=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.04),ctx.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=(Math.random()*2-1)*(1-i/nd.length)**2;
+ const ns=ctx.createBufferSource(),bp=ctx.createBiquadFilter(),ng=ctx.createGain();ns.buffer=nb;bp.type='bandpass';bp.frequency.value=2600;bp.Q.value=.8;ng.gain.value=.16;ns.connect(bp);bp.connect(ng);ng.connect(ctx===ac?mg:ctx.destination);ns.start(t)}
+function gtDemo(ctx){const t=(ctx?0:(A(),ac.currentTime))+.1,C=GCH.C,G=GCH.G,Am=GCH.Am;
+ [[C,0],[C,.5],[C,1,-1],[G,1.5],[G,2,-1],[Am,2.5],[Am,3,-1]].forEach(([s,x,d])=>gStrum({f:s.f,g:s.g},t+x,d||1,.16,d<0?[2,3,4,5]:null,ctx));
+ [[57,4],[60,4.3],[62,4.6],[64,4.9,0,1],[62,5.6],[60,5.9],[57,6.2,0,0,1]].forEach(([m,x,b,bd,vb])=>gtNote(m,t+x,{vol:.3,dur:bd?.6:vb?1.2:.3,bend:bd?2:0,vib:vb,str:3},ctx))}
 
 /* ---------- Quạt chả và móc dây theo điệu (mẫu phổ biến, giản lược) ---------- */
 /* ký hiệu: B = bass (dây có nốt gốc), B5 = bass luân phiên (dây kế), D = quạt xuống, U = quạt lên, x = chặn tiếng, 1–3 = móc dây 1–3, 21 = móc dây 2+1 cùng lúc, - = nghỉ */
@@ -1698,8 +1763,8 @@ const GPAT={
  fox:{ts:4,sub:1,q:'B D B5 D',m:'B 321 B5 321',note:'Bass từng phách xen hợp âm: gốc – hợp âm – bass luân phiên – hợp âm.'}};
 function gBassIdx(sh,c){const ns=gNotes(sh);let lo=-1;for(let i=0;i<6;i++)if(ns[i]!=null&&ns[i]%12===c.root){lo=i;break}if(lo<0)lo=ns.findIndex(x=>x!=null);let alt=-1;for(let i=lo+1;i<6;i++)if(ns[i]!=null){alt=i;break}return[lo,alt<0?lo:alt]}
 function gPlaySym(sym,sh,c,t,dur){const ns=gNotes(sh),[b,b5]=gBassIdx(sh,c);
- if(sym==='B')gPluck(ns[b],t,dur*1.6,.26);else if(sym==='B5')gPluck(ns[b5],t,dur*1.6,.24);else if(sym==='D')gStrum(sh,t,1,.13);else if(sym==='U')gStrum(sh,t,-1,.1,[2,3,4,5]);else if(sym==='x')noise(t,.05,'bandpass',2500,.25);
- else if(/^[1-3]+$/.test(sym))sym.split('').forEach(d=>{const i=6-+d;if(ns[i]!=null)gPluck(ns[i],t,dur*1.8,.2)})}
+ if(sym==='B')gPluck(ns[b],t,dur*1.6,.26,b);else if(sym==='B5')gPluck(ns[b5],t,dur*1.6,.24,b5);else if(sym==='D')gStrum(sh,t,1,.13);else if(sym==='U')gStrum(sh,t,-1,.1,[2,3,4,5]);else if(sym==='x')gMute(sh,t);
+ else if(/^[1-3]+$/.test(sym))sym.split('').forEach(d=>{const i=6-+d;if(ns[i]!=null)gPluck(ns[i],t,dur*1.8,.2,i)})}
 const GSYM={B:'B',B5:'B₅',D:'↓',U:'↑',x:'✕','-':'·'};
 const GFIN={B:'p',B5:'p','3':'i','2':'m','1':'a','21':'m+a','321':'i+m+a','-':'·'};
 let gt={mode:'tune',sty:'ballad',kind:'q',clk:null,ch:{i:0,run:0,cnt:0,tm:null},fb:{lv:0,q:null,n:0,ok:0,show:false}};
@@ -1771,12 +1836,16 @@ function gtInit(){$$('#gtMode .chip').forEach(b=>b.onclick=()=>{gt.mode=b.datase
  $$('#fbLv .chip').forEach(b=>b.onclick=()=>{gt.fb.lv=+b.dataset.l;gt.fb.n=gt.fb.ok=0;$$('#fbLv .chip').forEach(x=>x.classList.toggle('on',x===b));fbNew()});
  $('#fbShow').onchange=e=>{gt.fb.show=e.target.checked;fbDraw()};$('#fbNext').onclick=fbNew}
 gtInit();
-enter['guitar']=gtShow;leave['guitar']=()=>{tunStop();gStyStop();if(gt.ch.run)gcEnd();glStop();if(gl.run)glEnd()};
+$('#gtTone').innerHTML=Object.entries(GTONES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');$('#gtTone').value=gtType();$('#gtTone').onchange=e=>{CFG.gtone=e.target.value;saveCfg();A();gtDemo();gtWarm()};$('#gtToneTry').onclick=()=>gtDemo();
+/* làm sẵn tiếng các nốt hay dùng lúc máy rảnh, để lần gảy đầu không bị trễ */
+let gWarmJob=0;function gtWarm(){if(!ac)return;const type=gtType(),job=++gWarmJob,ns=[];for(let m=40;m<=76;m++)ns.push([m,1],[m,0]);
+ const step=()=>{if(job!==gWarmJob)return;for(let k=0;k<3&&ns.length;k++){const[m,h]=ns.shift();gtBuf(ac,type,m,0,h)}if(ns.length)setTimeout(step,30)};setTimeout(step,200)}
+enter['guitar']=()=>{gtShow();gtWarm()};leave['guitar']=()=>{tunStop();gStyStop();if(gt.ch.run)gcEnd();glStop();if(gl.run)glEnd()};
 handlers['guitar']=(m,on,src)=>{if(gt.mode==='lead'){glKey(m,on);return}if(gt.mode==='chord'&&on&&gt.ch.run&&(src==='kbd'||src==='midi'))gcTap()};
 
 /* =============== BÀI LUYỆN KỸ THUẬT (v10): GAM, LEAD THEO TIẾNG, INTRO – OUTRO =============== */
 var LVOICE=null; /* tiếng tổng hợp theo nhạc cụ khi tập bài lead: sax, fl, gt, tp, str */
-function voiceTone(m,t,dur,vol,v){const f=hz(m),g=ac.createGain(),a={sax:.05,fl:.07,gt:.004,tp:.03,str:.2}[v]||.02,end=t+Math.max(dur,.08);vol*=.55;
+function voiceTone(m,t,dur,vol,v){if(v==='gt'){gtNote(m,t,{type:GTONES[CFG.gtone]&&GTONES[CFG.gtone].el?CFG.gtone:'od',vol:vol*1.3,dur});return}const f=hz(m),g=ac.createGain(),a={sax:.05,fl:.07,gt:.004,tp:.03,str:.2}[v]||.02,end=t+Math.max(dur,.08);vol*=.55;
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+a);if(v==='gt')g.gain.exponentialRampToValueAtTime(.0008,end+.9);else{g.gain.setValueAtTime(vol*.85,Math.max(t+a,end-.04));g.gain.linearRampToValueAtTime(0,end+(v==='str'?.35:.07))}
  const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value={sax:1800,fl:3200,gt:2600,tp:2600,str:2300}[v]||2000;fl.Q.value=v==='sax'?2.5:.8;fl.connect(g);g.connect(mg);
  const osc=(type,det,lv)=>{const o=ac.createOscillator(),gg=ac.createGain();o.type=type;o.frequency.value=f;o.detune.value=det||0;gg.gain.value=lv;o.connect(gg);gg.connect(fl);o.start(t);o.stop(end+1.2)};
@@ -1983,7 +2052,7 @@ function glDraw(){const ev=gl.ev;$('#glTab').innerHTML=tabSVG(ev,gl.pos);const x
  const st=$('#glTab');st.scrollLeft=30+x.t*64-st.clientWidth/2}
 function glStop(){gl.tm.forEach(clearTimeout);gl.tm=[];if(gl.clk){gl.clk.stop();gl.clk=null}LVOICE=null}
 function glHear(){A();glStop();if(gl.cat==='io'){glIOPlay();return}const ev=gl.ev,spb=60/+$('#glBpm').value,t0=ac.currentTime+.15;LVOICE='gt';
- ev.ns.forEach((x,i)=>{voiceTone(x.m,t0+x.t*spb,x.d*spb*.95,.3,'gt');gl.tm.push(setTimeout(()=>{gl.pos=i;glDraw()},(t0+x.t*spb-ac.currentTime)*1000))});gl.tm.push(setTimeout(()=>{gl.pos=-1;glDraw();LVOICE=null},(t0+ev.T*spb-ac.currentTime)*1000+500))}
+ ev.ns.forEach((x,i)=>{gtNote(x.m,t0+x.t*spb,{vol:.32,dur:x.d*spb*.95,str:6-x.s,bend:x.tc.includes('b')?2:0,vib:x.tc.includes('~'),leg:/[hps]/.test(x.tc),from:x.tc.includes('s')&&i?ev.ns[i-1].m:null});gl.tm.push(setTimeout(()=>{gl.pos=i;glDraw()},(t0+x.t*spb-ac.currentTime)*1000))});gl.tm.push(setTimeout(()=>{gl.pos=-1;glDraw();LVOICE=null},(t0+ev.T*spb-ac.currentTime)*1000+500))}
 /* chế độ chờ: micro nghe từng nốt (đơn âm); cũng nhận phím màn hình / bàn phím máy tính / đàn để thử */
 async function glGo(){if(gl.run){glEnd();return}A();gl.run=true;gl.pos=0;gl.first=0;gl.miss=0;gl.t0=performance.now();$('#glGo').textContent='■ Dừng';$('#glFb').className='fb';$('#glFb').textContent='Đánh nốt đang đỏ…';glDraw();
  try{if(!TUN.st){TUN.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});const src=ac.createMediaStreamSource(TUN.st);TUN.an=ac.createAnalyser();TUN.an.fftSize=2048;src.connect(TUN.an);TUN.buf=new Float32Array(2048)}
@@ -2005,7 +2074,7 @@ function glShow(){$$('#glCat .chip').forEach(b=>b.classList.toggle('on',b.datase
  $$('#glList .chip').forEach(b=>b.onclick=()=>{gl.i=+b.dataset.i;glShow()});const base=gl.cat==='io'?IO[C.items[gl.i][1]].tonic:C.items[gl.i][3]!=null?C.items[gl.i][3]:C.base,minor=gl.cat==='io'?IO[C.items[gl.i][1]].minor:gl.cat!=='gam'||gl.i<5;
  $('#glShift').innerHTML=keyOpts(base,minor,gl.shift);glLoad()}
 function glInit(){$$('#glCat .chip').forEach(b=>b.onclick=()=>{gl.cat=b.dataset.c;gl.i=0;gl.shift=0;glShow()});$('#glShift').onchange=e=>{gl.shift=+e.target.value;glLoad()};
- $('#glHear').onclick=glHear;$('#glGo').onclick=glGo;$('#glPrev').onclick=()=>{gl.pos=Math.max(0,gl.pos-1);glDraw();A();voiceTone(gl.ev.ns[gl.pos].m,ac.currentTime,.6,.3,'gt')};$('#glNext').onclick=()=>{gl.pos=Math.min(gl.ev.ns.length-1,gl.pos+1);glDraw();A();voiceTone(gl.ev.ns[gl.pos].m,ac.currentTime,.6,.3,'gt')};
+ $('#glHear').onclick=glHear;$('#glGo').onclick=glGo;$('#glPrev').onclick=()=>{gl.pos=Math.max(0,gl.pos-1);glDraw();A();gtNote(gl.ev.ns[gl.pos].m,ac.currentTime,{vol:.32,dur:.8,str:6-gl.ev.ns[gl.pos].s})};$('#glNext').onclick=()=>{gl.pos=Math.min(gl.ev.ns.length-1,gl.pos+1);glDraw();A();gtNote(gl.ev.ns[gl.pos].m,ac.currentTime,{vol:.32,dur:.8,str:6-gl.ev.ns[gl.pos].s})};
  $('#glBpm').oninput=e=>$('#glBpmV').textContent=e.target.value}
 glInit();
 
@@ -2105,7 +2174,7 @@ async function micToggle(){const b=$('#micBtn');if(micRec&&micRec.state==='recor
 
 if(!scCur)scCur=allSC().find(x=>x.id===CFG.sc)||allSC()[0]||null;
 /* cho bộ kiểm thử tự động (tests/) đọc trạng thái bên trong */
-window.MB_TEST={get REC(){return REC},get SC_BUILTIN(){return SC_BUILTIN},get EAR(){return EAR},get dn(){return dn},get ch(){return ch},get sg(){return sg},get VOICES(){return VOICES},get IO(){return IO},get GL(){return GL},get gl(){return gl},get ls(){return ls}};
+window.MB_TEST={get REC(){return REC},get GCH(){return GCH},get GBUF(){return GBUF},get SC_BUILTIN(){return SC_BUILTIN},get EAR(){return EAR},get dn(){return dn},get ch(){return ch},get sg(){return sg},get VOICES(){return VOICES},get IO(){return IO},get GL(){return GL},get gl(){return gl},get ls(){return ls},get GTONES(){return GTONES},get ac(){return ac}};
 
 /* =============== MÁY ĐẾM NHỊP RIÊNG =============== */
 const MET={clk:null,bpm:+(CFG.metBpm||80),bars:0,taps:[]};
@@ -2147,6 +2216,8 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches){KBS.forEach(k=>{const
 /* =============== PHIÊN BẢN =============== */
 /* Mỗi lần cập nhật: thêm 1 dòng lên đầu VERS và tăng CACHE trong sw.js cho cùng số (pto-vN). */
 const VERS=[
+['v12','30/11/2026','Tiếng guitar thật hơn nữa: dây rung hai hướng nên tiếng có độ "thở" và ngân sau tự nhiên; gảy nhẹ nghe ấm, gảy mạnh nghe sáng; có tiếng móng/phím gảy ở đầu nốt; thùng đàn mộc (dây sắt, nylon) mô phỏng theo cộng hưởng thật nên tiếng dày, ấm hơn; 6 dây trải nhẹ trái–phải như ngồi trước đàn; dây gảy mạnh hơi căng rồi về đúng cao độ. Làm sẵn tiếng lúc rảnh nên lần gảy đầu không bị trễ.'],
+ ['v11','29/11/2026','Tiếng guitar mới, tự nhiên hơn: mô phỏng dây gảy thật (tiếng tắt dần như dây đàn, có thùng đàn và vang phòng), quạt có độ lệch giữa các dây, mỗi dây chỉ kêu một nốt, chặn tiếng nghe như áp lòng bàn tay. Chọn được 5 loại: dây sắt, dây nylon, điện clean, điện jazz, điện overdrive. Lead guitar có nhấn dây, rung, búng/kéo/trượt thật. Sổ bài hát khi hiện thế bấm guitar thì chạm hợp âm sẽ quạt tiếng guitar.'],
  ['v10','29/11/2026','Mục Kỹ thuật trong Luyện Piano: gam và chạy ngón (12 gam trưởng, 12 gam thứ hòa âm theo bảng ngón chuẩn, rải hợp âm, gam nửa cung, ngũ cung, blues; 1–2 quãng tám; từng tay, song song, ngược chiều; nhịp đều, chấm dôi, liên ba; bậc thang tempo). Lead theo tiếng trên organ: Guitar, Saxophone, Sáo trúc/Flute, Trumpet, Violin/Strings, mỗi tiếng 5 câu kỹ thuật + 1 đoạn áp dụng, có tiếng tổng hợp riêng, dịch mọi giọng. Intro, câu nối, kết bài cho 9 điệu. Tab Guitar thêm Lead & gam: TAB, ngũ cung 5 thế, gam trưởng, búng/kéo/trượt/nhấn dây/rung, câu lead theo điệu, intro – outro guitar, chế độ chờ có micro nghe từng nốt.'],
  ['v9','29/11/2026','Tab Guitar mới: lên dây bằng micro (kim chỉ lệch cent, tiếng chuẩn từng dây); thư viện thế bấm hợp âm (mở, 7, chặn, màu sắc) và thế chặn di động cho mọi hợp âm; tập đổi hợp âm 1 phút; quạt chả và móc dây cho 9 điệu có nghe mẫu theo vòng hòa âm; bản đồ cần đàn có đố nốt; lộ trình guitar 12 tuần. Sổ bài hát chọn hiện thế bấm Organ hoặc Guitar.'],
  ['v8','29/11/2026','Luyện tai (trong tab Đọc nốt): nhận quãng, nhận hợp âm, nhận vòng hòa âm, nghe rồi đàn lại; mỗi loại 3 mức, 10 câu một lượt. Đọc nốt thêm 4 cấp: có dấu thăng/giáng, có hóa biểu, hai khuông cùng lúc, đọc cụm 3 nốt. Hợp âm tay trái thêm cấp thế đảo và cấp nối hợp âm gần (giữ nốt chung). Máy đếm nhịp riêng (nút cạnh Kết nối đàn): chia phách, nhấn phách, tăng tempo dần, gõ để đo tempo. Sổ bài hát: đếm vào 1 ô, đánh dấu điệp khúc [ĐK], hợp âm sáng đúng chỗ đang chơi và tự cuộn theo.'],
