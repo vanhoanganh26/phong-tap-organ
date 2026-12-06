@@ -34,7 +34,14 @@ h2{font-size:22px;line-height:1.15;margin:0 0 6px;font-weight:800}
 h3{font-size:17px;margin:14px 0 6px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px;font-weight:500}
-.chips.sc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.chips.sc .chip{flex:none}a.chip{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+.chips.sc{flex-wrap:wrap}.chips.sc .chip{flex:none}
+/* Điện thoại: hàng nút vuốt ngang cho gọn, mờ dần ở mép còn nút; máy tính/máy tính bảng: tự xuống dòng, thấy đủ */
+@media (pointer:coarse) and (max-width:699px),(pointer:coarse) and (max-height:500px){
+ .chips.sc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:6px;margin:-6px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.chips.sc::-webkit-scrollbar{display:none}
+ .chips.sc.mr{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent)}
+ .chips.sc.ml{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent)}
+ .chips.sc.ml.mr{-webkit-mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
+}a.chip{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip.midi.ok{background:var(--goodbg);color:var(--good);border-color:var(--good)}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -2255,11 +2262,25 @@ $('#metGo').onclick=()=>MET.clk?metStop():metStart();['metTs','metSub'].forEach(
 $('#metTap').onclick=()=>{A();const n=performance.now();MET.taps=MET.taps.filter(t=>n-t<3000);MET.taps.push(n);click(ac.currentTime,false);if(MET.taps.length>=3){const d=[];for(let i=1;i<MET.taps.length;i++)d.push(MET.taps[i]-MET.taps[i-1]);metSet(60000/(d.reduce((a,b)=>a+b,0)/d.length))}};
 metUI();
 
+/* =============== HÀNG NÚT CUỘN NGANG =============== */
+/* Báo còn nút bên trái/phải (lớp ml/mr) và tự đưa nút đang chọn vào tầm nhìn khi đổi lựa chọn. */
+function scHint(el){const w=el.scrollWidth-el.clientWidth;el.classList.toggle('ml',w>2&&el.scrollLeft>2);el.classList.toggle('mr',w>2&&el.scrollLeft<w-2);
+ const on=el.querySelector('.chip.on');if(on&&on!==el.__on){el.__on=on;if(w>2){const a=on.offsetLeft-el.offsetLeft,b=a+on.offsetWidth;
+  if(a<el.scrollLeft+8)el.scrollLeft=Math.max(0,a-40);else if(b>el.scrollLeft+el.clientWidth-8)el.scrollLeft=b-el.clientWidth+40}}}
+let scRaf=0;const scAll=()=>{scRaf=0;$$('.chips.sc').forEach(el=>{if(el.offsetParent)scHint(el)})};const scLater=()=>{if(!scRaf)scRaf=requestAnimationFrame(scAll)};
+document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('sc'))scHint(t)},true);
+window.addEventListener('resize',scLater);window.addEventListener('hashchange',()=>setTimeout(scAll,60));
+new MutationObserver(ms=>{for(const m of ms){const t=m.target;if(t.nodeType===1&&(t.closest('.chips.sc')||t.querySelector&&t.querySelector('.chips.sc'))){scLater();return}}}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
+scLater();
+
 /* =============== VIDEO MẪU (YouTube) =============== */
 /* localStorage['pto1-videos'] = {pl:[{id,name,list,v,t}], sel, bm:{videoId:[[giây,ghi chú]]}, link:{khóa bài:{pl,idx,v,t,title,n}}}
    Link chỉ lưu trên máy (không ghi vào mã nguồn vì repository công khai). */
-let VID={pl:[],sel:'',bm:{},link:{}};try{const o=JSON.parse(localStorage.getItem('pto1-videos'));if(o&&Array.isArray(o.pl))VID=Object.assign(VID,o)}catch(e){}
+let VID={pl:[],sel:'',bm:{},link:{},seed:0};try{const o=JSON.parse(localStorage.getItem('pto1-videos'));if(o&&Array.isArray(o.pl))VID=Object.assign(VID,o)}catch(e){}
 const saveVid=()=>{try{localStorage.setItem('pto1-videos',JSON.stringify(VID))}catch(e){toast('Bộ nhớ trình duyệt đầy, chưa lưu được.')}};
+/* Danh sách cài sẵn (anh Thắng đồng ý để link trong mã nguồn). Chỉ thêm một lần: anh xóa trong app thì không tự thêm lại. */
+const VID_BUILTIN=[{id:'kbn',name:'Organ KBN',list:'PLYK0ffoLpcurnirgZAmlaVNfnJuFYc5bE',v:'',t:0}];
+if(!VID.seed){VID_BUILTIN.forEach(x=>{if(!VID.pl.some(y=>y.list===x.list&&y.v===x.v))VID.pl.push(Object.assign({},x))});if(!VID.sel&&VID.pl[0])VID.sel=VID.pl[0].id;VID.seed=1;saveVid()}
 function ytParse(u){u=String(u||'').trim();if(!u)return null;
  if(/^(PL|UU|LL|FL|OL|RD)[\w-]{10,}$/.test(u))return{list:u,v:'',t:0};if(/^[\w-]{11}$/.test(u))return{list:'',v:u,t:0};
  let x;try{x=new URL(/^https?:/i.test(u)?u:'https://'+u)}catch(e){return null}
@@ -2364,6 +2385,8 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches){KBS.forEach(k=>{const
 /* =============== PHIÊN BẢN =============== */
 /* Mỗi lần cập nhật: thêm 1 dòng lên đầu VERS và tăng CACHE trong sw.js cho cùng số (pto-vN). */
 const VERS=[
+ ['v17','06/12/2026','Video mẫu: cài sẵn danh sách “Organ KBN”, mở nút ▶ là xem được ngay trên mọi máy, không cần dán link. Xóa trong app thì không tự thêm lại.'],
+ ['v16','06/12/2026','Sửa nút bị che: các hàng nút dài (mức Đọc nốt, Tiết tấu, bài Hai tay, Kỹ thuật, Guitar…) trên máy tính và máy tính bảng giờ tự xuống dòng, thấy đủ hết. Trên điện thoại vẫn vuốt ngang nhưng mép mờ báo còn nút, và tự cuộn tới nút đang chọn.'],
  ['v15','05/12/2026','Video mẫu: nút ▶ ở thanh trên cùng mở khung xem YouTube ngay trong app. Dán link danh sách phát (để Không công khai) hoặc video; xem chậm 0,5–0,75×, lùi/tới 5 giây, lặp đoạn A–B, lưu mốc có ghi chú; gắn video vào đúng bài đang tập (chấm đỏ trên nút khi bài có video). Thu nhỏ để vừa xem vừa tập ở mọi tab. Link chỉ lưu trên máy và trong file sao lưu.'],
  ['v14','30/11/2026','Luyện Piano · Hai tay có thêm 3 bài đệm theo điệu: Bolero (La thứ, bass gốc – 5 – gốc, chặn ngắn phách 4), Slow rock (liên ba, bass phách 1 và 3, chặn 2 tiếng mỗi nhóm 3) và Chachacha (cha-cha ở phách 4). Có số ngón cả hai tay, chọn bài là tự đặt tempo gợi ý.'],
  ['v13','30/11/2026','Màn chờ mới khi mở app: nền tối, biểu tượng MB có phím đàn chạy nốt, thanh tải; bỏ khung trắng quanh biểu tượng trên màn hình khởi động Android. Mở app nhanh hơn: phông chữ tải ngầm, mạng chậm thì mở ngay bản đã lưu.'],
