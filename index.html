@@ -139,7 +139,19 @@ nav a .s{display:none}
 .chlist{display:flex;flex-wrap:wrap;gap:4px;font-size:13px}.chlist span{border:1px solid var(--line);border-radius:6px;padding:1px 6px}.chlist b{color:var(--red)}
 header .chips{flex-wrap:nowrap;flex:none}#metBtn{display:inline-flex;align-items:center;gap:2px;padding:8px 12px}#midiBtn{max-width:42vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:700px){header{flex-wrap:nowrap;gap:6px}header .brand{min-width:0}header h1{font-size:24px}#midiBtn{max-width:34vw;font-size:13px;padding:8px 10px}}
+@media(max-width:420px){header{gap:4px}header .chips{gap:4px}#metBtn,#vidBtn{padding:8px 6px}#midiBtn{max-width:31vw;padding:8px 8px}.brand .tag{font-size:12px}}
 #metBtn.on{background:var(--red);color:#fff;border-color:var(--red)}
+#vidBtn{display:inline-flex;align-items:center;gap:3px;padding:8px 11px;position:relative}#vidBtn.has::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+#vidBtn.on{border-color:var(--red);color:var(--red)}
+.vbox{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}.vbox iframe,.vbox>div{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vbox .vph{display:flex;align-items:center;justify-content:center;color:#bbb;text-align:center;padding:12px;font-size:14px}
+#vidPanel .vrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}#vidPanel .chip.on{background:var(--red);color:#fff;border-color:var(--red)}
+#vidBm{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#vidBm .bm{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;overflow:hidden}#vidBm .bm button{border:0;background:none;min-height:40px;padding:6px 10px;cursor:pointer;font:inherit;color:inherit}#vidBm .bm .x{color:var(--mut);padding:6px 10px 6px 2px}
+#vidPanel .mini-only{display:none}
+#vidPanel.mini{position:fixed;z-index:30;right:8px;bottom:12px;width:min(320px,62vw);margin:0;padding:6px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#vidPanel.mini>:not(.vbox):not(.mini-only){display:none}#vidPanel.mini .mini-only{display:flex;gap:4px;justify-content:space-between;margin-top:4px}#vidPanel.mini .mini-only .chip{min-height:36px;padding:4px 10px;font-size:13px}
+@media (max-width:700px){#vidPanel.mini{bottom:calc(66px + env(safe-area-inset-bottom))}}
+
 #recBtn.on,#micBtn.on{background:var(--red);color:#fff;border-color:var(--red)}
 .kbd-hint{font-size:13px;color:var(--mut);margin-top:6px}
 .kbd-hint kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:700 12px/1.6 inherit;background:var(--card);color:var(--ink)}
@@ -202,6 +214,7 @@ header .chips{flex-wrap:nowrap;flex:none}#metBtn{display:inline-flex;align-items
   <div class="chips">
     <button class="chip" id="sess" title="Buổi tập đang chạy">▶ <span id="sessTxt"></span></button>
     <button class="chip" id="metBtn" title="Máy đếm nhịp" aria-label="Máy đếm nhịp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6l4 18H5z"/><path d="M12 15l5-8"/></svg><span id="metTxt"></span></button>
+    <button class="chip" id="vidBtn" title="Video mẫu (YouTube)" aria-label="Video mẫu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg></button>
     <button class="chip midi" id="midiBtn">Kết nối đàn</button>
   </div>
 </header>
@@ -228,6 +241,24 @@ header .chips{flex-wrap:nowrap;flex:none}#metBtn{display:inline-flex;align-items
   <div class="row"><label class="sl"><input type="checkbox" id="metUp"> Tăng dần</label><label class="sl">thêm <select id="metUpN"><option>2</option><option selected>5</option><option>10</option></select> mỗi <select id="metUpM"><option>2</option><option selected>4</option><option>8</option></select> ô, tới <input type="number" id="metUpMax" value="120" min="30" max="240" style="width:76px"></label></div>
   <div class="row"><button class="btn" id="metGo">▶ Chạy</button><button class="btn alt" id="metTap">Gõ để đo tempo</button></div>
   <p class="mut" style="margin-bottom:0">Máy đếm chạy tiếp khi anh chuyển tab. 6/8: mỗi tiếng là một móc đơn, nhấn phách 1 và 4.</p>
+</div>
+<div id="vidPanel" class="card" hidden>
+  <div class="row"><h3 class="grow" style="margin:0">Video mẫu</h3><button class="chip" id="vidMini">Thu nhỏ</button><button class="chip" id="vidClose">Đóng</button></div>
+  <div class="vrow"><select id="vidSrc" aria-label="Danh sách video" style="flex:1;min-width:0"></select><button class="chip" id="vidAddBtn">+ Thêm link</button></div>
+  <div id="vidAdd" hidden>
+    <div class="vrow"><input id="vidUrl" type="url" inputmode="url" placeholder="Dán link YouTube (video hoặc danh sách phát)" style="flex:1;min-width:0"></div>
+    <div class="vrow"><input id="vidName" placeholder="Tên (ví dụ: Organ KBN)" style="flex:1;min-width:0"><button class="btn" id="vidSave">Lưu</button><button class="chip" id="vidDel" title="Xóa danh sách đang chọn khỏi app">Xóa</button></div>
+  </div>
+  <div class="vbox" style="margin-top:8px"><div id="vidPlayer"><div class="vph" id="vidPh">Dán link YouTube rồi bấm Lưu để xem tại đây.</div></div></div>
+  <div class="mini-only"><button class="chip" id="vidMPrev">‹</button><button class="chip" id="vidMPlay">⏯</button><button class="chip" id="vidMRate">1×</button><button class="chip" id="vidMNext">›</button><button class="chip" id="vidBig" aria-label="Phóng to" title="Phóng to">⤢</button></div>
+  <div class="vrow"><button class="chip" id="vidPrev">‹ Trước</button><span class="mut grow" id="vidTitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button class="chip" id="vidNext">Sau ›</button></div>
+  <div class="vrow"><span class="mut">Tốc độ</span><span id="vidRates" class="chips"></span><button class="chip" id="vidBack">−5s</button><button class="chip" id="vidFwd">+5s</button></div>
+  <div class="vrow"><span class="mut">Lặp đoạn</span><button class="chip" id="vidA">A</button><button class="chip" id="vidB">B</button><button class="chip" id="vidAB0">Bỏ lặp</button><span class="mut" id="vidABtxt"></span></div>
+  <div class="vrow"><input id="vidNote" placeholder="Ghi chú mốc (ví dụ: thế tay trái)" style="flex:1;min-width:0"><button class="chip" id="vidMark">+ Lưu mốc</button></div>
+  <div id="vidBm"></div>
+  <div class="vrow"><button class="chip" id="vidLink"></button><button class="chip" id="vidOpenLink" hidden></button></div>
+  <div class="fb" id="vidMsg"></div>
+  <p class="mut" style="margin:6px 0 0">Video phát qua YouTube nên cần có mạng. Danh sách phải để <b>Công khai</b> hoặc <b>Không công khai</b> (Riêng tư thì không phát được). Link chỉ lưu trên máy này và trong file sao lưu. Thu nhỏ để vừa xem vừa tập ở bất kỳ tab nào.</p>
 </div>
 <div id="verPanel" class="card" hidden>
   <div class="row"><h3 class="grow" style="margin:0">MUSIC BOX · các phiên bản</h3><button class="chip" id="verClose">Đóng</button></div>
@@ -1090,9 +1121,12 @@ const TH=[
  {n:'3 · Nốt dài + giai điệu · Ode to Joy',ts:4,goal:'Tay trái giữ một nốt bass suốt ô nhịp, tay phải chơi giai điệu. Tay trái đặt sẵn: ngón 5 trên Son2, ngón 2 trên Đô3, nên không phải dời tay.',e:'E4.3;C3.2|E4.3;-|F4.4;-|G4.5;-|G4.5;G2.5|F4.4;-|E4.3;-|D4.2;-|C4.1;C3.2|C4.1;-|D4.2;-|E4.3;-|E4.3;G2.5@1.5|D4.2;-@.5|D4.2;-@2|E4.3;C3.2|E4.3;-|F4.4;-|G4.5;-|G4.5;G2.5|F4.4;-|E4.3;-|D4.2;-|C4.1;C3.2|C4.1;-|D4.2;-|E4.3;-|D4.2;G2.5@1.5|C4.1;-@.5|C4.1;C3.2@2'},
  {n:'4 · Hợp âm chặn · Twinkle',ts:4,goal:'Tay trái chặn hợp âm khi đổi hợp âm. Ngón 5 giữ nguyên trên Đô3 cho C và F, chỉ ngón 1–3 di chuyển. Đây là cách nối hợp âm theo nốt chung.',e:'C4.1;C3.5+E3.3+G3.1|C4.1;-|G4.4;-|G4.4;-|A4.5;C3.5+F3.2+A3.1|A4.5;-|G4.4;C3.5+E3.3+G3.1@2|F4.4;C3.5+F3.2+A3.1|F4.4;-|E4.3;C3.5+E3.3+G3.1|E4.3;-|D4.2;B2.5+D3.3+G3.1|D4.2;-|C4.1;C3.5+E3.3+G3.1@2'},
  {n:'5 · Bùm – chát – chát · Valse luyện tập',ts:3,goal:'Kiểu đệm Valse: phách 1 tay trái đánh bass, phách 2 và 3 chặn hợp âm. Hai hợp âm C và G7 luân phiên. Giai điệu do em tự soạn để luyện.',e:'E4.3;C3.5@1|-;E3.3+G3.1|G4.5;E3.3+G3.1|F4.4;G2.5|-;B2.3+F3.1|D4.2;B2.3+F3.1|E4.3;C3.5|-;E3.3+G3.1|C4.1;E3.3+G3.1|D4.2;G2.5|-;B2.3+F3.1|-;B2.3+F3.1|E4.3;C3.5|-;E3.3+G3.1|G4.5;E3.3+G3.1|F4.4;G2.5|-;B2.3+F3.1|D4.2;B2.3+F3.1|D4.2;G2.5|E4.3;B2.3+F3.1|F4.4;B2.3+F3.1|E4.3;C3.5|-;E3.3+G3.1|C4.1;E3.3+G3.1'},
- {n:'6 · Rải 1–5–3 · Ode to Joy',ts:4,goal:'Tay trái rải đều theo móc đơn (gốc – 5 – 3 – 5), tay phải chơi giai điệu. Mỗi nốt tay phải rơi đúng lúc với một nốt tay trái. Đây là kiểu đệm Ballad trên piano.',e:'E4.3;C3.5@.5|-;G3.1@.5|E4.3;E3.3@.5|-;G3.1@.5|F4.4;C3.5@.5|-;G3.1@.5|G4.5;E3.3@.5|-;G3.1@.5|G4.5;G2.5@.5|-;D3.1@.5|F4.4;B2.3@.5|-;D3.1@.5|E4.3;G2.5@.5|-;D3.1@.5|D4.2;B2.3@.5|-;D3.1@.5|C4.1;C3.5@.5|-;G3.1@.5|C4.1;E3.3@.5|-;G3.1@.5|D4.2;C3.5@.5|-;G3.1@.5|E4.3;E3.3@.5|-;G3.1@.5|E4.3;G2.5@.5|-;D3.1@.5|-;B2.3@.5|D4.2;D3.1@.5|D4.2;G2.5@.5|-;D3.1@.5|-;B2.3@.5|-;D3.1@.5'}];
+ {n:'6 · Rải 1–5–3 · Ode to Joy',ts:4,goal:'Tay trái rải đều theo móc đơn (gốc – 5 – 3 – 5), tay phải chơi giai điệu. Mỗi nốt tay phải rơi đúng lúc với một nốt tay trái. Đây là kiểu đệm Ballad trên piano.',e:'E4.3;C3.5@.5|-;G3.1@.5|E4.3;E3.3@.5|-;G3.1@.5|F4.4;C3.5@.5|-;G3.1@.5|G4.5;E3.3@.5|-;G3.1@.5|G4.5;G2.5@.5|-;D3.1@.5|F4.4;B2.3@.5|-;D3.1@.5|E4.3;G2.5@.5|-;D3.1@.5|D4.2;B2.3@.5|-;D3.1@.5|C4.1;C3.5@.5|-;G3.1@.5|C4.1;E3.3@.5|-;G3.1@.5|D4.2;C3.5@.5|-;G3.1@.5|E4.3;E3.3@.5|-;G3.1@.5|E4.3;G2.5@.5|-;D3.1@.5|-;B2.3@.5|D4.2;D3.1@.5|D4.2;G2.5@.5|-;D3.1@.5|-;B2.3@.5|-;D3.1@.5'},
+ {n:'7 · Bolero · La thứ',ts:4,bpm:70,sty:'bolero',goal:'Đệm Bolero bằng tay trái: bass gốc phách 1 (giữ 1 phách rưỡi), nốt 5 ở nửa sau phách 2, gốc lại phách 3, rồi chặn ngắn 2 tiếng ở phách 4 và 4 rưỡi. Vòng Am – Dm – E – Am. Tay trái giữ thế 5-3-1 của từng hợp âm (ngón 5 bass, ngón 1 nốt 5), chỉ dời cả bàn tay khi đổi hợp âm. Tay phải đặt cố định: ngón 1 trên La4 … ngón 5 trên Mi5. Giai điệu do em tự soạn. Tempo gợi ý 60–80.',e:'E5.5;A2.5@1.5|D5.4;E3.1@0.5|C5.3;A2.5|A4.1;C3.3+E3.1@0.5|-;C3.3+E3.1@0.5|D5.4;D3.5@1.5|C5.3;A3.1@0.5|A4.1;D3.5|-;F3.3+A3.1@0.5|-;F3.3+A3.1@0.5|B4.2;E3.5@1.5|C5.3;B3.1@0.5|D5.4;E3.5|B4.2;G#3.3+B3.1@0.5|-;G#3.3+B3.1@0.5|C5.3;A2.5@1.5|B4.2;E3.1@0.5|A4.1;A2.5|-;C3.3+E3.1@0.5|-;C3.3+E3.1@0.5|A4.1;A2.5@1.5|B4.2;E3.1@0.5|C5.3;A2.5|E5.5;C3.3+E3.1@0.5|-;C3.3+E3.1@0.5|D5.4;D3.5@1.5|E5.5;A3.1@0.5|D5.4;D3.5|C5.3;F3.3+A3.1@0.5|-;F3.3+A3.1@0.5|B4.2;E3.5@1.5|D5.4;B3.1@0.5|C5.3;E3.5|B4.2;G#3.3+B3.1@0.5|-;G#3.3+B3.1@0.5|A4.1;A2.5+C3.3+E3.1@4'},
+ {n:'8 · Slow rock · liên ba',ts:4,bpm:60,sty:'slowrock',meta:'Nhịp 12/8 · đếm 4 phách, mỗi phách chia 3 · 85 bước',goal:'Đệm Slow rock: mỗi phách chia 3 tiếng (liên ba). Tay trái: ngón 5 đánh bass gốc ở tiếng đầu của phách 1 và phách 3; ngón 3 + 1 chặn 2 tiếng còn lại của mỗi nhóm 3. Đếm thầm "MỘT-và-a, HAI-và-a…". Vòng C – Am – F – G. Tay phải thế 5 ngón Đô4 … Son4. Giai điệu do em tự soạn. Tập chậm 50–60 trước.',e:'G4.5;C3.5@t|-;E3.3+G3.1@t|-;E3.3+G3.1@t|E4.3;-@t|-;E3.3+G3.1@t|-;E3.3+G3.1@t|E4.3;C3.5@t|-;E3.3+G3.1@t|F4.4;E3.3+G3.1@t|G4.5;-@t|-;E3.3+G3.1@t|-;E3.3+G3.1@t|E4.3;A2.5@t|-;C3.3+E3.1@t|-;C3.3+E3.1@t|-;-@t|-;C3.3+E3.1@t|-;C3.3+E3.1@t|C4.1;A2.5@t|-;C3.3+E3.1@t|D4.2;C3.3+E3.1@t|E4.3;-@t|-;C3.3+E3.1@t|-;C3.3+E3.1@t|F4.4;F2.5@t|-;A2.3+C3.1@t|-;A2.3+C3.1@t|F4.4;-@t|-;A2.3+C3.1@t|E4.3;A2.3+C3.1@t|D4.2;F2.5@t|-;A2.3+C3.1@t|-;A2.3+C3.1@t|C4.1;-@t|-;A2.3+C3.1@t|-;A2.3+C3.1@t|D4.2;G2.5@t|-;B2.3+D3.1@t|-;B2.3+D3.1@t|-;-@t|-;B2.3+D3.1@t|-;B2.3+D3.1@t|G4.5;G2.5@t|-;B2.3+D3.1@t|-;B2.3+D3.1@t|-;-@t|-;B2.3+D3.1@t|-;B2.3+D3.1@t|G4.5;C3.5@t|-;E3.3+G3.1@t|-;E3.3+G3.1@t|E4.3;-@t|-;E3.3+G3.1@t|-;E3.3+G3.1@t|E4.3;C3.5@t|-;E3.3+G3.1@t|F4.4;E3.3+G3.1@t|G4.5;-@t|-;E3.3+G3.1@t|-;E3.3+G3.1@t|E4.3;A2.5@t|-;C3.3+E3.1@t|-;C3.3+E3.1@t|-;-@t|-;C3.3+E3.1@t|-;C3.3+E3.1@t|C4.1;A2.5@t|-;C3.3+E3.1@t|D4.2;C3.3+E3.1@t|E4.3;-@t|-;C3.3+E3.1@t|-;C3.3+E3.1@t|D4.2;G2.5@t|-;B2.3+D3.1@t|-;B2.3+D3.1@t|D4.2;-@t|-;B2.3+D3.1@t|E4.3;B2.3+D3.1@t|F4.4;G2.5@t|-;B2.3+D3.1@t|-;B2.3+D3.1@t|D4.2;-@t|-;B2.3+D3.1@t|-;B2.3+D3.1@t|C4.1;C3.5+E3.3+G3.1@4'},
+ {n:'9 · Chachacha',ts:4,bpm:100,sty:'chacha',goal:'Đệm Chachacha: tay trái bass gốc phách 1 và phách 3 (ngón 5), chặn hợp âm phách 2, rồi hai tiếng nhanh "cha-cha" ở phách 4 và 4 rưỡi; tay phải cũng có "cha-cha-cha" (phách 4, 4 rưỡi, 1 ô sau). Vòng C – Am – F – G. Tay trái thế 5-3-1, tay phải thế 5 ngón Đô4 … Son4. Giai điệu do em tự soạn. Tempo gợi ý 100–120.',e:'E4.3;C3.5|G4.5;E3.3+G3.1|E4.3;C3.5|D4.2;E3.3+G3.1@0.5|E4.3;E3.3+G3.1@0.5|C4.1;A2.5|-;C3.3+E3.1|E4.3;A2.5|D4.2;C3.3+E3.1@0.5|C4.1;C3.3+E3.1@0.5|F4.4;F2.5|E4.3;A2.3+C3.1|F4.4;F2.5|E4.3;A2.3+C3.1@0.5|D4.2;A2.3+C3.1@0.5|D4.2;G2.5|-;B2.3+D3.1|G4.5;G2.5|F4.4;B2.3+D3.1@0.5|E4.3;B2.3+D3.1@0.5|E4.3;C3.5|G4.5;E3.3+G3.1|E4.3;C3.5|D4.2;E3.3+G3.1@0.5|E4.3;E3.3+G3.1@0.5|C4.1;A2.5|-;C3.3+E3.1|E4.3;A2.5|D4.2;C3.3+E3.1@0.5|C4.1;C3.3+E3.1@0.5|D4.2;G2.5|F4.4;B2.3+D3.1|D4.2;G2.5|E4.3;B2.3+D3.1@0.5|D4.2;B2.3+D3.1@0.5|C4.1;C3.5+E3.3+G3.1@4'}];
 function parseTH(x){let t=0;const P=q=>q.trim()==='-'?[]:q.split('+').map(z=>{const[n,f]=z.trim().split('.');return{n,m:pn(n).midi,f:+f}});
- const ev=x.e.split('|').map(tok=>{const[b,d]=tok.split('@');const[r,l]=b.split(';');const e={t,d:d?+d:1,r:P(r),l:P(l)};t+=e.d;return e});const T=t;
+ const ev=x.e.split('|').map(tok=>{const[b,d]=tok.split('@');const[r,l]=b.split(';');const e={t,d:d?(d==='t'?1/3:d==='2t'?2/3:+d):1,r:P(r),l:P(l)};t+=e.d;return e});const T=t;
  ['r','l'].forEach(h=>ev.forEach((e,i)=>{if(!e[h].length)return;let j=i+1;while(j<ev.length&&!ev[j][h].length)j++;const end=j<ev.length?ev[j].t:T,bar=(Math.floor(e.t/x.ts+1e-9)+1)*x.ts;e[h+'d']=Math.min(end,bar)-e.t}));ev.T=T;ev.ts=x.ts;return ev}
 function planTH(ev){const out=ev.map(()=>({}));['r','l'].forEach(h=>{const idx=ev.map((e,i)=>e[h].length?i:-1).filter(i=>i>=0);if(!idx.length)return;const single=idx.every(i=>ev[i][h].length===1);
   if(single){const pl=planEx({s:idx.map(i=>ev[i][h][0].n).join(' '),f:idx.map(i=>ev[i][h][0].f).join(' '),h:h==='r'?'R':'L'});idx.forEach((i,k)=>{out[i][h+'mv']=pl[k].mv;out[i][h+'pos']=pl[k].pos})}
@@ -1155,7 +1189,7 @@ let thWin=null;const PAGEB=8;function thPageWin(t,ts){if(thEv.T<=PAGEB*ts*1.01)r
 const thX=()=>pnMode>=3&&scDesc?scDesc:TH[th.i],thKey=()=>pnMode===4?(ls.cat==='gam'?ls.base+':'+thBpm():ls.base):pnMode===3&&scDesc?scDesc.key:'th'+th.i;
 const thKb=makeKB($('#thKb'));
 $('#thList').innerHTML=TH.map((x,i)=>`<button class="chip" data-i="${i}">${x.n}</button>`).join('');
-$$('#thList .chip').forEach(b=>b.onclick=()=>{thStop();th.i=+b.dataset.i;S.thI=th.i;save();thEv=parseTH(TH[th.i]);thPl=planTH(thEv);thU=46;th.pos=-1;drawTh()});
+$$('#thList .chip').forEach(b=>b.onclick=()=>{thStop();th.i=+b.dataset.i;S.thI=th.i;save();if(TH[th.i].bpm){$('#thBpm').value=TH[th.i].bpm;$('#thBpmV').textContent=TH[th.i].bpm}thEv=parseTH(TH[th.i]);thPl=planTH(thEv);thU=46;th.pos=-1;drawTh()});
 const thBpm=()=>+$('#thBpm').value;
 function thNeed(e){const h=$('#thHands').value,n=new Set();if(h!=='L')e.r.forEach(x=>n.add(x.m));if(h!=='R')e.l.forEach(x=>n.add(x.m));return n}
 function thKeys(i){thKb.clear('hint');thKb.clear('hintL');const e=thEv[i];if(!e){thKb.fingers2([]);return}const P=thPl[i],it=[],nx=thEv[i+1];
@@ -2203,7 +2237,7 @@ async function micToggle(){const b=$('#micBtn');if(micRec&&micRec.state==='recor
 
 if(!scCur)scCur=allSC().find(x=>x.id===CFG.sc)||allSC()[0]||null;
 /* cho bộ kiểm thử tự động (tests/) đọc trạng thái bên trong */
-window.MB_TEST={get REC(){return REC},get GCH(){return GCH},get GBUF(){return GBUF},get SC_BUILTIN(){return SC_BUILTIN},get EAR(){return EAR},get dn(){return dn},get ch(){return ch},get sg(){return sg},get VOICES(){return VOICES},get IO(){return IO},get GL(){return GL},get gl(){return gl},get ls(){return ls},get GTONES(){return GTONES},get ac(){return ac}};
+window.MB_TEST={get VID(){return VID},get V(){return V},get TH(){return TH},get th(){return th},get thEv(){return thEv},get REC(){return REC},get GCH(){return GCH},get GBUF(){return GBUF},get SC_BUILTIN(){return SC_BUILTIN},get EAR(){return EAR},get dn(){return dn},get ch(){return ch},get sg(){return sg},get VOICES(){return VOICES},get IO(){return IO},get GL(){return GL},get gl(){return gl},get ls(){return ls},get GTONES(){return GTONES},get ac(){return ac}};
 
 /* =============== MÁY ĐẾM NHỊP RIÊNG =============== */
 const MET={clk:null,bpm:+(CFG.metBpm||80),bars:0,taps:[]};
@@ -2221,9 +2255,94 @@ $('#metGo').onclick=()=>MET.clk?metStop():metStart();['metTs','metSub'].forEach(
 $('#metTap').onclick=()=>{A();const n=performance.now();MET.taps=MET.taps.filter(t=>n-t<3000);MET.taps.push(n);click(ac.currentTime,false);if(MET.taps.length>=3){const d=[];for(let i=1;i<MET.taps.length;i++)d.push(MET.taps[i]-MET.taps[i-1]);metSet(60000/(d.reduce((a,b)=>a+b,0)/d.length))}};
 metUI();
 
+/* =============== VIDEO MẪU (YouTube) =============== */
+/* localStorage['pto1-videos'] = {pl:[{id,name,list,v,t}], sel, bm:{videoId:[[giây,ghi chú]]}, link:{khóa bài:{pl,idx,v,t,title,n}}}
+   Link chỉ lưu trên máy (không ghi vào mã nguồn vì repository công khai). */
+let VID={pl:[],sel:'',bm:{},link:{}};try{const o=JSON.parse(localStorage.getItem('pto1-videos'));if(o&&Array.isArray(o.pl))VID=Object.assign(VID,o)}catch(e){}
+const saveVid=()=>{try{localStorage.setItem('pto1-videos',JSON.stringify(VID))}catch(e){toast('Bộ nhớ trình duyệt đầy, chưa lưu được.')}};
+function ytParse(u){u=String(u||'').trim();if(!u)return null;
+ if(/^(PL|UU|LL|FL|OL|RD)[\w-]{10,}$/.test(u))return{list:u,v:'',t:0};if(/^[\w-]{11}$/.test(u))return{list:'',v:u,t:0};
+ let x;try{x=new URL(/^https?:/i.test(u)?u:'https://'+u)}catch(e){return null}
+ if(!/(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be)$/i.test(x.hostname))return null;
+ const q=x.searchParams,list=q.get('list')||'';let v=q.get('v')||'';
+ if(/youtu\.be$/i.test(x.hostname))v=x.pathname.slice(1).split('/')[0];const m=x.pathname.match(/\/(shorts|embed|live|v)\/([\w-]{11})/);if(m)v=m[2];
+ if(v&&!/^[\w-]{11}$/.test(v))v='';const ts=q.get('t')||q.get('start')||'';let t=0;
+ if(ts){const mm=String(ts).match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);if(mm)t=(+mm[1]||0)*3600+(+mm[2]||0)*60+(+mm[3]||0)}
+ return list||v?{list,v,t}:null}
+const fmtT=x=>{x=Math.max(0,Math.floor(x||0));const h=Math.floor(x/3600),m=Math.floor(x/60)%60,s=String(x%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+s:m+':'+s};
+/* bài đang mở → khóa để gắn video */
+function vidCtx(){const T={'hom-nay':'Hôm nay','doc-not':'Đọc nốt','tiet-tau':'Tiết tấu',organ:'Luyện Organ','bai-hat':'Bài hát'};
+ try{if(curTab==='piano'){if(pnMode===1)return{k:'pn'+pnS.i,n:'Một tay · '+PN[pnS.i].n};if(pnMode===2)return{k:'th'+th.i,n:'Hai tay · '+TH[th.i].n};if(pnMode===3&&scCur)return{k:'sc:'+scCur.id,n:'Bản nhạc · '+scCur.t};if(pnMode===4&&ls.base)return{k:'ls:'+ls.base,n:'Kỹ thuật · '+($('#thName').textContent||ls.base)}}
+  if(curTab==='dieu')return{k:'st:'+STY[stI].id,n:'Điệu · '+STY[stI].n};if(curTab==='guitar')return{k:'gt:'+gt.mode,n:'Guitar · '+(($(`#gtMode [data-g="${gt.mode}"]`)||{}).textContent||gt.mode)}}catch(e){}
+ return{k:'tab:'+curTab,n:T[curTab]||curTab}}
+const V={p:null,ready:false,api:0,a:null,b:null,tm:null,cur:null,want:null,rate:1};
+function vidMsg(t,bad){const m=$('#vidMsg');m.className='fb'+(bad?' bad':'');m.innerHTML=t||''}
+function vidApi(){if(window.YT&&YT.Player)return Promise.resolve();if(V.api)return V.api;
+ V.api=new Promise((ok,no)=>{const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{if(prev)try{prev()}catch(e){}ok()};
+  const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>no();document.head.append(sc);setTimeout(()=>no(),12000)});
+ V.api.catch(()=>{V.api=0});return V.api}
+function vidSrcOpts(){const sel=$('#vidSrc');sel.innerHTML=VID.pl.length?VID.pl.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}${x.list?'':' (1 video)'}</option>`).join(''):'<option value="">Chưa có link nào</option>';sel.value=VID.sel||'';$('#vidDel').hidden=!VID.pl.length}
+const vidCur=()=>VID.pl.find(x=>x.id===VID.sel);
+/* nạp nguồn vào trình phát: {list,v,idx,t} */
+async function vidLoad(src,play){V.want=src;V.a=V.b=null;vidAB();if(!src){return}
+ if(navigator.onLine===false){vidMsg('Máy đang mất mạng nên chưa xem được video. Các phần tập khác vẫn dùng bình thường.',1);return}
+ vidMsg('Đang tải YouTube…');try{await vidApi()}catch(e){vidMsg('Không tải được YouTube. Kiểm tra mạng rồi thử lại.',1);return}
+ vidMsg('');const o={startSeconds:src.t||0};
+ if(!V.p){const pv={playsinline:1,rel:0,modestbranding:1,start:src.t||0};if(src.list){pv.listType='playlist';pv.list=src.list;pv.index=src.idx||0}
+  V.p=new YT.Player('vidPlayer',{width:'100%',height:'100%',videoId:src.list?undefined:src.v,playerVars:pv,
+   events:{onReady:()=>{V.ready=true;if(src.list&&src.v&&!src.idx){}if(play)try{V.p.playVideo()}catch(e){}vidRate(V.rate);vidTick()},
+    onStateChange:()=>vidTick(),onError:e=>{const c=e.data,src=V.want||{},url='https://www.youtube.com/'+(src.v?'watch?v='+src.v+(src.list?'&list='+src.list:''):'playlist?list='+src.list);
+     vidMsg((c===101||c===150?'Video này không cho phép phát trong app khác.':c===100?'Không tìm thấy video, hoặc video đang để Riêng tư.':'YouTube báo lỗi ('+c+').')+` <a href="${url}" target="_blank" rel="noopener">Mở bằng YouTube</a>`,1)}}});return}
+ if(!V.ready)return;if(src.list)V.p[play?'loadPlaylist':'cuePlaylist']({list:src.list,listType:'playlist',index:src.idx||0,startSeconds:src.t||0});else V.p[play?'loadVideoById':'cueVideoById']({videoId:src.v,startSeconds:src.t||0})}
+function vidInfo(){if(!V.p||!V.ready||!V.p.getVideoData)return null;try{const d=V.p.getVideoData()||{},pl=V.p.getPlaylist&&V.p.getPlaylist();return{id:d.video_id||'',title:d.title||'',idx:V.p.getPlaylistIndex?V.p.getPlaylistIndex():-1,n:pl?pl.length:0,t:V.p.getCurrentTime?V.p.getCurrentTime():0,st:V.p.getPlayerState?V.p.getPlayerState():-1}}catch(e){return null}}
+function vidTick(){const i=vidInfo();if(!i)return;$('#vidTitle').textContent=(i.n?'Video '+(i.idx+1)+' / '+i.n+' · ':'')+(i.title||'');
+ if(i.id!==V.cur){V.cur=i.id;V.a=V.b=null;vidAB();vidBmDraw()}
+ if(V.a!=null&&V.b!=null&&i.t>=V.b)try{V.p.seekTo(V.a,true)}catch(e){}}
+function vidRate(r){V.rate=r;if(V.p&&V.ready)try{V.p.setPlaybackRate(r)}catch(e){}$$('#vidRates .chip').forEach(b=>b.classList.toggle('on',+b.dataset.r===r));$('#vidMRate').textContent=r+'×'}
+function vidAB(){$('#vidA').classList.toggle('on',V.a!=null);$('#vidB').classList.toggle('on',V.b!=null);$('#vidABtxt').textContent=V.a!=null?(V.b!=null?'Lặp '+fmtT(V.a)+' → '+fmtT(V.b):'A = '+fmtT(V.a)+', bấm B để chọn điểm cuối'):''}
+function vidBmDraw(){const i=vidInfo(),id=i&&i.id,L=(id&&VID.bm[id])||[];$('#vidBm').innerHTML=L.map((b,k)=>`<span class="bm"><button data-k="${k}">${fmtT(b[0])}${b[1]?' · '+esc(b[1]):''}</button><button class="x" data-x="${k}" aria-label="Xóa mốc">×</button></span>`).join('');
+ $$('#vidBm [data-k]').forEach(b=>b.onclick=()=>{try{V.p.seekTo(L[+b.dataset.k][0],true);V.p.playVideo()}catch(e){}});
+ $$('#vidBm [data-x]').forEach(b=>b.onclick=()=>{L.splice(+b.dataset.x,1);if(!L.length)delete VID.bm[id];saveVid();vidBmDraw()})}
+function vidLinkUI(){const c=vidCtx(),L=VID.link[c.k];$('#vidLink').textContent=(L?'Gắn lại':'Gắn vào')+': '+c.n;const o=$('#vidOpenLink');o.hidden=!L;if(L)o.textContent='▶ Video của bài này'+(L.title?': '+L.title:'');
+ $('#vidBtn').classList.toggle('has',!!L)}
+function vidShow(){const p=$('#vidPanel');p.hidden=false;vidSrcOpts();vidLinkUI();$('#vidBtn').classList.add('on');if(!VID.pl.length){$('#vidAdd').hidden=false}
+ if(!V.p&&!V.want){const c=vidCtx(),L=VID.link[c.k];if(L){const pl=VID.pl.find(x=>x.id===L.pl);if(pl){VID.sel=pl.id;$('#vidSrc').value=pl.id}vidLoad({list:L.list||(pl&&pl.list)||'',v:L.v,idx:L.idx,t:L.t},false)}else{const pl=vidCur();if(pl)vidLoad({list:pl.list,v:pl.v,t:pl.t},false)}}
+ clearInterval(V.tm);V.tm=setInterval(vidTick,250)}
+function vidHide(){$('#vidPanel').hidden=true;$('#vidPanel').classList.remove('mini');$('#vidBtn').classList.remove('on');clearInterval(V.tm);if(V.p&&V.ready)try{V.p.pauseVideo()}catch(e){}}
+$('#vidBtn').onclick=()=>{const p=$('#vidPanel');if(p.hidden){vidShow();if(!p.classList.contains('mini'))window.scrollTo({top:0,behavior:'smooth'})}else if(p.classList.contains('mini'))p.classList.remove('mini');else vidHide()};
+$('#vidClose').onclick=vidHide;$('#vidMini').onclick=()=>$('#vidPanel').classList.add('mini');$('#vidBig').onclick=()=>{$('#vidPanel').classList.remove('mini');window.scrollTo({top:0,behavior:'smooth'})};
+$('#vidAddBtn').onclick=()=>{$('#vidAdd').hidden=!$('#vidAdd').hidden;if(!$('#vidAdd').hidden)$('#vidUrl').focus()};
+$('#vidSave').onclick=()=>{const r=ytParse($('#vidUrl').value);if(!r){vidMsg('Link chưa đúng. Hãy dán link YouTube dạng youtube.com/playlist?list=… hoặc youtube.com/watch?v=…',1);return}
+ const id='y'+Date.now().toString(36),name=$('#vidName').value.trim()||(r.list?'Danh sách '+(VID.pl.length+1):'Video '+(VID.pl.length+1));
+ const ex=VID.pl.find(x=>x.list===r.list&&x.v===r.v);if(ex){ex.name=$('#vidName').value.trim()||ex.name;VID.sel=ex.id}else{VID.pl.push({id,name,list:r.list,v:r.v,t:r.t});VID.sel=id}
+ saveVid();vidSrcOpts();$('#vidUrl').value='';$('#vidName').value='';$('#vidAdd').hidden=true;vidMsg('Đã lưu “'+esc(vidCur().name)+'”.');vidLoad({list:r.list,v:r.v,t:r.t},false)};
+$('#vidDel').onclick=()=>{const c=vidCur();if(!c)return;if(!confirmDel(c.name))return;VID.pl=VID.pl.filter(x=>x!==c);Object.keys(VID.link).forEach(k=>{if(VID.link[k].pl===c.id)delete VID.link[k]});VID.sel=(VID.pl[0]||{}).id||'';saveVid();vidSrcOpts();vidLinkUI();const n=vidCur();vidLoad(n?{list:n.list,v:n.v,t:n.t}:null,false)};
+function confirmDel(n){const b=$('#vidDel');if(b.dataset.c==='1'){b.dataset.c='';b.textContent='Xóa';return true}b.dataset.c='1';b.textContent='Bấm lần nữa để xóa';vidMsg('Xóa “'+esc(n)+'” khỏi app? (Không xóa trên YouTube.)');setTimeout(()=>{b.dataset.c='';b.textContent='Xóa'},4000);return false}
+$('#vidSrc').onchange=e=>{VID.sel=e.target.value;saveVid();const c=vidCur();if(c)vidLoad({list:c.list,v:c.v,t:c.t},false)};
+const vidStep=d=>{if(!V.p||!V.ready)return;try{const i=vidInfo();if(i&&i.n)V.p[d>0?'nextVideo':'previousVideo']();else V.p.seekTo(Math.max(0,(i?i.t:0)+d*10),true)}catch(e){}};
+$('#vidPrev').onclick=$('#vidMPrev').onclick=()=>vidStep(-1);$('#vidNext').onclick=$('#vidMNext').onclick=()=>vidStep(1);
+$('#vidMPlay').onclick=()=>{if(!V.p||!V.ready)return;try{V.p.getPlayerState()===1?V.p.pauseVideo():V.p.playVideo()}catch(e){}};
+$('#vidRates').innerHTML=[.5,.75,1].map(r=>`<button class="chip" data-r="${r}">${String(r).replace('.',',')}×</button>`).join('');$$('#vidRates .chip').forEach(b=>b.onclick=()=>vidRate(+b.dataset.r));
+$('#vidMRate').onclick=()=>vidRate(V.rate===1?.75:V.rate===.75?.5:1);vidRate(1);
+const vidSeek=d=>{const i=vidInfo();if(i)try{V.p.seekTo(Math.max(0,i.t+d),true)}catch(e){}};$('#vidBack').onclick=()=>vidSeek(-5);$('#vidFwd').onclick=()=>vidSeek(5);
+$('#vidA').onclick=()=>{const i=vidInfo();if(!i)return;V.a=i.t;if(V.b!=null&&V.b<=V.a+.5)V.b=null;vidAB()};
+$('#vidB').onclick=()=>{const i=vidInfo();if(!i)return;if(V.a==null){vidMsg('Bấm A ở điểm đầu đoạn trước.',1);return}if(i.t<=V.a+.5){vidMsg('Điểm B phải sau điểm A.',1);return}V.b=i.t;vidMsg('');vidAB();try{V.p.seekTo(V.a,true)}catch(e){}};
+$('#vidAB0').onclick=()=>{V.a=V.b=null;vidAB()};
+$('#vidMark').onclick=()=>{const i=vidInfo();if(!i||!i.id){vidMsg('Chưa có video đang mở.',1);return}(VID.bm[i.id]=VID.bm[i.id]||[]).push([Math.floor(i.t),$('#vidNote').value.trim()]);VID.bm[i.id].sort((a,b)=>a[0]-b[0]);$('#vidNote').value='';saveVid();vidBmDraw()};
+$('#vidLink').onclick=()=>{const i=vidInfo(),c=vidCtx(),pl=vidCur();if(!i||!i.id||!pl){vidMsg('Mở một video trước, tua tới đoạn cần xem rồi bấm Gắn.',1);return}
+ VID.link[c.k]={pl:pl.id,list:pl.list,idx:i.n?i.idx:0,v:i.id,t:Math.floor(i.t),title:i.title,n:c.n};saveVid();vidLinkUI();vidMsg('Đã gắn video vào “'+esc(c.n)+'”, bắt đầu ở '+fmtT(i.t)+'.')};
+$('#vidOpenLink').onclick=()=>{const L=VID.link[vidCtx().k];if(!L)return;const pl=VID.pl.find(x=>x.id===L.pl);if(pl){VID.sel=pl.id;$('#vidSrc').value=pl.id}vidLoad({list:L.list,v:L.v,idx:L.idx,t:L.t},true)};
+/* đổi bài/tab → cập nhật nút gắn video */
+setInterval(()=>{const k=vidCtx().k;if(k!==V.ctx){V.ctx=k;vidLinkUI()}},700);
+window.addEventListener('online',()=>{if(!$('#vidPanel').hidden&&!V.p&&V.want)vidLoad(V.want,false)});
+function mergeVid(o){let n=0;if(!o||!Array.isArray(o.pl))return 0;o.pl.forEach(x=>{if(x&&x.id&&(x.list||x.v)&&!VID.pl.some(y=>y.list===x.list&&y.v===x.v)){VID.pl.push({id:x.id,name:String(x.name||'Video'),list:x.list||'',v:x.v||'',t:+x.t||0});n++}});
+ Object.entries(o.bm||{}).forEach(([id,L])=>{if(!Array.isArray(L))return;const have=VID.bm[id]=VID.bm[id]||[];L.forEach(b=>{if(Array.isArray(b)&&!have.some(z=>z[0]===b[0]&&z[1]===b[1]))have.push([+b[0]||0,String(b[1]||'')])});have.sort((a,b)=>a[0]-b[0])});
+ Object.entries(o.link||{}).forEach(([k,L])=>{if(L&&!VID.link[k]&&VID.pl.some(x=>x.id===L.pl))VID.link[k]=L});if(!VID.sel&&VID.pl[0])VID.sel=VID.pl[0].id;saveVid();return n}
+vidLinkUI();
+
 /* =============== SAO LƯU / KHÔI PHỤC =============== */
 const stamp=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-$('#bkOut').onclick=async()=>{const txt=JSON.stringify({app:'phong-tap-organ',v:1,saved:new Date().toISOString(),data:S,scores:SC,hist:HIST}),name='music-box-'+stamp()+'.json';
+$('#bkOut').onclick=async()=>{const txt=JSON.stringify({app:'phong-tap-organ',v:1,saved:new Date().toISOString(),data:S,scores:SC,hist:HIST,videos:VID}),name='music-box-'+stamp()+'.json';
  const file=typeof File==='function'?new File([txt],name,{type:'application/json'}):null;
  if(file&&matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Sao lưu MUSIC BOX'});$('#bkMsg').textContent='Đã gửi file '+name+'.';return}catch(e){if(e&&e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);$('#bkMsg').textContent='Đã lưu file '+name+' vào thư mục Tải về (Download).'};
@@ -2235,7 +2354,7 @@ function mergeS(d){const n={days:0,songs:0};
  if(+d.week>S.week)S.week=+d.week;
  const have=new Set(S.songs.map(s=>s.t+'\n'+s.x));(Array.isArray(d.songs)?d.songs:[]).forEach(s=>{if(s&&typeof s.x==='string'&&!have.has(s.t+'\n'+s.x)){S.songs.push({t:String(s.t||'Bài chưa đặt tên'),x:s.x});have.add(s.t+'\n'+s.x);n.songs++}});return n}
 $('#bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text()),d=j&&j.data;if(!d||typeof d!=='object'||typeof d.days!=='object')throw 0;
-  const n=mergeS(d);let ns=0;if(Array.isArray(j.hist)){const have=new Set(HIST.map(h=>h[0]+h[2]));j.hist.forEach(h=>{if(Array.isArray(h)&&!have.has(h[0]+h[2]))HIST.push(h)});HIST.sort((a,b)=>a[0]-b[0]);try{localStorage.setItem('pto1-hist',JSON.stringify(HIST.slice(-4000)))}catch(e){}}if(Array.isArray(j.scores)){const ids=new Set(SC.map(x=>x.id));j.scores.forEach(x=>{if(x&&x.id&&Array.isArray(x.n)&&!ids.has(x.id)){SC.push(x);ns++}});if(ns)saveSC()}save();$('#bkMsg').textContent=`Đã nhập xong: cập nhật ${n.days} ngày tập, thêm ${n.songs} bài hát, ${ns} bản nhạc, gộp kỷ lục.`;sgLists&&sgLists();route()}
+  const n=mergeS(d);let ns=0;if(Array.isArray(j.hist)){const have=new Set(HIST.map(h=>h[0]+h[2]));j.hist.forEach(h=>{if(Array.isArray(h)&&!have.has(h[0]+h[2]))HIST.push(h)});HIST.sort((a,b)=>a[0]-b[0]);try{localStorage.setItem('pto1-hist',JSON.stringify(HIST.slice(-4000)))}catch(e){}}if(Array.isArray(j.scores)){const ids=new Set(SC.map(x=>x.id));j.scores.forEach(x=>{if(x&&x.id&&Array.isArray(x.n)&&!ids.has(x.id)){SC.push(x);ns++}});if(ns)saveSC()}const nv=mergeVid(j.videos);save();$('#bkMsg').textContent=`Đã nhập xong: cập nhật ${n.days} ngày tập, thêm ${n.songs} bài hát, ${ns} bản nhạc, ${nv} link video, gộp kỷ lục.`;sgLists&&sgLists();route()}
  catch(err){$('#bkMsg').textContent='File không đúng. Hãy chọn file music-box-….json (hoặc phong-tap-organ-….json) được xuất từ app này.'}};
 
 /* Điện thoại: đóng sẵn phần lý thuyết cho gọn; máy tính: hiện gợi ý bàn phím máy tính */
@@ -2245,6 +2364,8 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches){KBS.forEach(k=>{const
 /* =============== PHIÊN BẢN =============== */
 /* Mỗi lần cập nhật: thêm 1 dòng lên đầu VERS và tăng CACHE trong sw.js cho cùng số (pto-vN). */
 const VERS=[
+ ['v15','05/12/2026','Video mẫu: nút ▶ ở thanh trên cùng mở khung xem YouTube ngay trong app. Dán link danh sách phát (để Không công khai) hoặc video; xem chậm 0,5–0,75×, lùi/tới 5 giây, lặp đoạn A–B, lưu mốc có ghi chú; gắn video vào đúng bài đang tập (chấm đỏ trên nút khi bài có video). Thu nhỏ để vừa xem vừa tập ở mọi tab. Link chỉ lưu trên máy và trong file sao lưu.'],
+ ['v14','30/11/2026','Luyện Piano · Hai tay có thêm 3 bài đệm theo điệu: Bolero (La thứ, bass gốc – 5 – gốc, chặn ngắn phách 4), Slow rock (liên ba, bass phách 1 và 3, chặn 2 tiếng mỗi nhóm 3) và Chachacha (cha-cha ở phách 4). Có số ngón cả hai tay, chọn bài là tự đặt tempo gợi ý.'],
  ['v13','30/11/2026','Màn chờ mới khi mở app: nền tối, biểu tượng MB có phím đàn chạy nốt, thanh tải; bỏ khung trắng quanh biểu tượng trên màn hình khởi động Android. Mở app nhanh hơn: phông chữ tải ngầm, mạng chậm thì mở ngay bản đã lưu.'],
 ['v12','30/11/2026','Tiếng guitar thật hơn nữa: dây rung hai hướng nên tiếng có độ "thở" và ngân sau tự nhiên; gảy nhẹ nghe ấm, gảy mạnh nghe sáng; có tiếng móng/phím gảy ở đầu nốt; thùng đàn mộc (dây sắt, nylon) mô phỏng theo cộng hưởng thật nên tiếng dày, ấm hơn; 6 dây trải nhẹ trái–phải như ngồi trước đàn; dây gảy mạnh hơi căng rồi về đúng cao độ. Làm sẵn tiếng lúc rảnh nên lần gảy đầu không bị trễ.'],
  ['v11','29/11/2026','Tiếng guitar mới, tự nhiên hơn: mô phỏng dây gảy thật (tiếng tắt dần như dây đàn, có thùng đàn và vang phòng), quạt có độ lệch giữa các dây, mỗi dây chỉ kêu một nốt, chặn tiếng nghe như áp lòng bàn tay. Chọn được 5 loại: dây sắt, dây nylon, điện clean, điện jazz, điện overdrive. Lead guitar có nhấn dây, rung, búng/kéo/trượt thật. Sổ bài hát khi hiện thế bấm guitar thì chạm hợp âm sẽ quạt tiếng guitar.'],
