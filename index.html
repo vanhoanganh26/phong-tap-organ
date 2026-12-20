@@ -242,6 +242,7 @@ body.kid>header,body.kid>nav,body.kid>main,body.kid>#landNav{display:none!import
 #kid .kseq .knote{width:58px;height:58px;font-size:17px;margin:2px;opacity:.55}
 #kid .kseq .knote.d{opacity:.25}
 #kid .kseq .knote.cur{opacity:1;transform:scale(1.18);outline:4px solid #2b2522;outline-offset:2px}
+#kid .kseq .knote.lh{box-shadow:0 0 0 4px #1e88e5,0 4px 0 rgba(0,0,0,.15)}
 #kid .kseq .bar{width:3px;align-self:stretch;background:var(--k-line);border-radius:2px;margin:0 3px}
 #kid .kpad{user-select:none;-webkit-user-select:none;touch-action:manipulation;width:min(260px,70vw);height:150px;margin:10px auto;border-radius:50%;background:radial-gradient(circle at 50% 40%,#ffd9a8,#f39b52);border:6px solid #b8622a;display:grid;place-items:center;font-size:44px;cursor:pointer;box-shadow:0 8px 0 #8a4519}
 #kid .kpad.hit{transform:translateY(4px);box-shadow:0 4px 0 #8a4519}
@@ -2369,7 +2370,8 @@ const KNM=['Đô','Rê','Mi','Pha','Son','La','Si'],KPC=[0,2,4,5,7,9,11],KDI={0:
 const kDia=m=>KDI[((m%12)+12)%12];
 const kNote=(d,cls='',sub='')=>`<span class="knote ${cls}" style="background:${KCOL[d]};color:${KTXT[d]}">${KNM[d]}${sub?`<small>${sub}</small>`:''}</span>`;
 const STK=['⭐','🌸','🎈','🐠','🦋','🍓','🌈','🐞','🍎','🌻','🐣','🎵','🍭','🐳','🦄','🐼','🍉','🌙','🐰','🎁','🐸','🍀','🚂','🐬','🌷','🍒','🐥','🎀','🪁','🦊','🐙','🍦'];
-const KPART=[{t:'Chào đàn',e:'👋',m:2},{t:'Vỗ tay theo nhạc',e:'👏',m:3},{t:'Trò chơi',e:'🎲',m:4},{t:'Tập đàn',e:'🎹',m:4},{t:'Chơi tự do',e:'🎉',m:2}];
+const KPART=[{t:'Chào đàn',e:'👋'},{t:'Vỗ tay theo nhạc',e:'👏'},{t:'Trò chơi',e:'🎲'},{t:'Tập đàn',e:'🎹'},{t:'Chơi tự do',e:'🎉'}];
+const kMins=()=>KD.len===20?[2,4,5,6,3]:[2,3,4,4,2],kTot=()=>kMins().reduce((a,b)=>a+b,0);
 /* Bài hát: [midi, số phách, hợp âm]. Thế Đô tay phải: Đô4 ngón 1 … Son4 ngón 5. Giai điệu dân ca / hết bản quyền hoặc tự soạn, không có lời. */
 const KSONGS={
  chao:{t:'Bé chào đàn',s:'tự soạn',bpm:80,n:[[60,1,'C'],[62,1,'C'],[64,2,'C'],[64,1,'C'],[62,1,'G'],[60,2,'C']]},
@@ -2387,41 +2389,42 @@ const RH0=[['ta','ta','ta','ta']],RH0b=[['ta','ta','ta','z'],['ta','z','ta','z']
  RH1=[['ta','ta','titi','ta'],['titi','titi','ta','ta'],['ta','titi','ta','titi'],['titi','ta','titi','z']],
  RH2=[['taa','taa'],['ta','ta','taa'],['titi','ta','taa'],['taa','ta','z']];
 /* Lộ trình 12 tuần, 3 chặng. g2 = trò chơi (phần 3), g3 = tập đàn (phần 4), đổi theo ngày trong tuần. */
+/* v21: bé gần 6 tuổi, đã biết chữ, số, thuộc nhiều bài hát → chặng 1 rút còn 3 tuần, thêm tuần tay trái (thế Đô tay trái Đô3–Son3) và hai tay đơn giản. */
 const KWEEKS=[
- {t:'Cao và thấp',c:1,rh:[RH0,64],g2:[{k:'caothap',lv:1}],g3:[{k:'khampha'}],
-  b2:'Nghe tiếng rồi chọn chim (tiếng cao) hay gấu (tiếng thấp). Trước khi chơi, bố làm động tác cùng bé: tiếng cao thì giơ tay lên trời, tiếng thấp thì ngồi thụp xuống.',
-  b3:'Cho bé đánh phím bên phải (tiếng chim) và phím bên trái (tiếng gấu), mỗi bên 5 lần là xong. Bé dùng ngón 2 hoặc 3, ngón hơi cong như ôm quả trứng.'},
- {t:'To và nhỏ',c:1,rh:[RH0.concat(RH0b),64],g2:[{k:'tonho',lv:1},{k:'tonho',lv:2},{k:'caothap',lv:1}],g3:[{k:'phimden',lv:1}],
-  b2:'To như voi, nhỏ như chuột. Nếu đã nối đàn, có lượt bé tự đánh mạnh rồi đánh nhẹ (đàn nhận được lực bấm). Bố đánh mẫu một lần cho bé xem.',
-  b3:'Tìm nhóm 2 phím đen ở khắp bàn phím. Bé chạm bằng ngón 2 và ngón 3. Nói với bé: "2 phím đen là hai anh em sinh đôi".'},
- {t:'Nhanh – chậm, dài – ngắn',c:1,rh:[RH0b.concat(RH1.slice(0,2)),64],g2:[{k:'nhanhcham'},{k:'dainngan'},{k:'nhanhcham'},{k:'dainngan'},{k:'tonho',lv:1}],g3:[{k:'phimden',lv:2}],
-  b2:'Nhanh như thỏ, chậm như rùa; dài như rắn, ngắn như kiến. Bố cho bé chạy tại chỗ khi tiếng nhanh, bước chậm khi tiếng chậm.',
-  b3:'Tìm nhóm 2 phím đen và nhóm 3 phím đen. Nhóm 3 dùng ngón 2 – 3 – 4.'},
- {t:'Đi tìm Đô',c:1,rh:[RH0b.concat(RH1.slice(0,2)),66],g2:[{k:'caothap',lv:2},{k:'tonho',lv:1},{k:'nhanhcham'},{k:'dainngan'}],g3:[{k:'timnot',set:[0],hint:1,hand:1}],
-  b2:'Ôn lại các cặp: cao – thấp, to – nhỏ, nhanh – chậm, dài – ngắn.',
-  b3:'Phím Đô nằm ngay bên trái nhóm 2 phím đen. Dạy số ngón tay: ngón cái là 1, ngón út là 5. Bố chạm từng ngón, bé đọc số. Tay phải đánh Đô bằng ngón 1.'},
- {t:'Đô – Rê – Mi',c:2,rh:[RH1,66],g2:[{k:'timnot',set:[0,1,2],hint:1}],g3:[{k:'bai',s:'chao'},{k:'bai',s:'hcb'}],
+ {t:'Cao – thấp, to – nhỏ',c:1,rh:[RH0,64],g2:[{k:'caothap',lv:1},{k:'tonho',lv:1},{k:'tonho',lv:2}],g3:[{k:'khampha'}],
+  b2:'Cao như chim, thấp như gấu; to như voi, nhỏ như chuột. Trước khi chơi, bố làm động tác cùng bé: tiếng cao thì giơ tay lên trời, tiếng thấp thì ngồi thụp xuống, tiếng to thì dang rộng tay, tiếng nhỏ thì khum tay lại.',
+  b3:'Cho bé đánh phím bên phải (tiếng chim) và phím bên trái (tiếng gấu), mỗi bên 5 lần. Bé dùng ngón 2 hoặc 3, ngón hơi cong như ôm quả trứng, cổ tay ngang phím.'},
+ {t:'Nhanh – chậm, dài – ngắn',c:1,rh:[RH0.concat(RH0b),64],g2:[{k:'nhanhcham'},{k:'dainngan'}],g3:[{k:'phimden',lv:1},{k:'phimden',lv:2}],
+  b2:'Nhanh như thỏ, chậm như rùa; dài như rắn, ngắn như kiến. Bố cho bé chạy tại chỗ khi nhạc nhanh, bước chậm khi nhạc chậm.',
+  b3:'Tìm nhóm 2 phím đen (ngón 2 – 3 cùng chạm) và nhóm 3 phím đen (ngón 2 – 3 – 4). Nói với bé: "2 phím đen là hai anh em, 3 phím đen là ba anh em".'},
+ {t:'Đi tìm Đô, số ngón tay',c:1,rh:[RH0b.concat(RH1.slice(0,2)),66],g2:[{k:'caothap',lv:2},{k:'lenxuong',lv:1},{k:'nhanhcham'},{k:'dainngan'},{k:'tonho',lv:1}],g3:[{k:'timnot',set:[0],hint:1,hand:1},{k:'timnot',set:[0,1,2],hint:1,hand:1}],
+  b2:'Ôn các cặp cao – thấp, to – nhỏ, nhanh – chậm, dài – ngắn; trò mới: hai tiếng đi lên hay đi xuống (bé chỉ tay lên hoặc xuống theo tiếng).',
+  b3:'Phím Đô nằm ngay bên trái nhóm 2 phím đen. Số ngón tay: ngón cái là 1, ngón út là 5; bố chạm từng ngón, bé đọc số. Tay phải đánh Đô bằng ngón 1, Rê ngón 2, Mi ngón 3.'},
+ {t:'Đô – Rê – Mi',c:2,rh:[RH1,66],g2:[{k:'timnot',set:[0,1,2],hint:1},{k:'lenxuong',lv:1}],g3:[{k:'bai',s:'chao'},{k:'bai',s:'hcb'}],
   b2:'Tìm Đô, Rê, Mi theo màu. Tay phải đặt thế Đô: ngón 1 trên Đô, 2 trên Rê, 3 trên Mi, 4 trên Pha, 5 trên Son.',
-  b3:'Đánh bài theo màu, app chờ bé bấm đúng mới đi tiếp. Nhắc bé dùng đúng ngón (số nhỏ trên bong bóng). Bấm "Nghe mẫu" trước khi đánh.'},
- {t:'Pha – Son',c:2,rh:[RH1,66],g2:[{k:'timnot',set:[0,1,2,3,4],hint:1}],g3:[{k:'bai',s:'cauthang'},{k:'bai',s:'ech'},{k:'bai',s:'hcb'}],
+  b3:'Bấm "Nghe mẫu", bé hát theo tên nốt ("Mi – Rê – Đô") rồi mới đánh. App chờ bé bấm đúng mới đi tiếp. Nhắc bé đúng ngón (số nhỏ trên bong bóng).'},
+ {t:'Pha – Son',c:2,rh:[RH1,66],g2:[{k:'timnot',set:[0,1,2,3,4],hint:1},{k:'lenxuong',lv:2}],g3:[{k:'bai',s:'cauthang'},{k:'bai',s:'ech'},{k:'bai',s:'hcb'}],
   b2:'Thêm Pha và Son. 5 ngón đặt sẵn trên 5 phím Đô – Son, không nhấc tay khỏi phím.',
-  b3:'Bài Cầu thang đi lên rồi đi xuống, bài Ếch nhảy cách một phím. Giữ 5 ngón trên 5 phím.'},
- {t:'Bài Mary',c:2,rh:[RH0b.concat(RH1),72],g2:[{k:'timnot',set:[0,1,2,3,4],hint:0}],g3:[{k:'bai',s:'mary'},{k:'bai',s:'cauthang'}],
-  b2:'Tìm 5 nốt, lần này không có phím sáng gợi ý. Bé nhớ màu và vị trí.',
-  b3:'Bài Mary: nghe mẫu trước, rồi mới đánh. Đánh chậm cũng được, app luôn chờ bé.'},
- {t:'Bài Jingle Bells',c:2,rh:[RH1,72],g2:[{k:'timnot',set:[0,1,2,3,4,5,6],hint:0}],g3:[{k:'bai',s:'frere'},{k:'bai',s:'jingle'},{k:'bai',s:'mary'}],
+  b3:'Cầu thang đi lên rồi đi xuống từng bậc; Ếch nhảy cách một phím (Đô – Mi – Son). Hát tên nốt trước, đánh sau.'},
+ {t:'Bài Mary',c:2,rh:[RH0b.concat(RH1),72],g2:[{k:'timnot',set:[0,1,2,3,4],hint:0},{k:'lenxuong',lv:2}],g3:[{k:'bai',s:'mary'},{k:'bai',s:'cauthang'}],
+  b2:'Tìm 5 nốt, không có phím sáng gợi ý. Bé nhớ màu và vị trí.',
+  b3:'Bài Mary: nghe mẫu, hát tên nốt, rồi đánh. Đánh chậm cũng được, app luôn chờ bé.'},
+ {t:'Jingle Bells, cả 7 nốt',c:2,rh:[RH1,72],g2:[{k:'timnot',set:[0,1,2,3,4,5,6],hint:0}],g3:[{k:'bai',s:'frere'},{k:'bai',s:'jingle'},{k:'bai',s:'mary'}],
   b2:'Tìm cả 7 nốt (thêm La, Si), ở bất kỳ chỗ nào trên bàn phím.',
-  b3:'Bài Frère Jacques và Jingle Bells. Thêm tay trái: bé đặt ngón 5 tay trái lên Đô thấp và bấm 1 lần ở đầu mỗi ô cho vui (bố đếm "1, 2, 3, 4").'},
- {t:'Khuông nhạc: Đô Rê Mi',c:3,rh:[RH1.concat(RH2.slice(0,2)),72],g2:[{k:'khuong',set:[0,1,2],col:2}],g3:[{k:'bai',s:'hcb',v:'khuong',col:2},{k:'bai',s:'chao',v:'khuong',col:2}],
-  b2:'Nốt trên khuông: Đô giữa nằm trên một vạch kẻ thêm ngay dưới khuông; Rê nằm ngay dưới dòng kẻ thứ nhất; Mi nằm trên dòng kẻ thứ nhất. Nốt trắng (rỗng ruột) giữ 2 phách: bé nói "ta – a".',
+  b3:'Frère Jacques và Jingle Bells. Bé đã quen thế Đô thì bố cho bé tự đánh từ đầu đến cuối không cần nhìn bong bóng.'},
+ {t:'Tay trái, hai tay',c:2,rh:[RH1,72],g2:[{k:'timnot',set:[0,1,2,3,4],hint:0,lh:1},{k:'lenxuong',lv:2}],g3:[{k:'bai',s:'chao',lh:1},{k:'bai',s:'hcb',lh:1},{k:'bai',s:'mary',lh:1}],
+  b2:'Tay trái thế Đô: ngón 5 trên Đô thấp (Đô3), ngón 4 Rê, 3 Mi, 2 Pha, ngón 1 trên Son3. Trò chơi này bé tìm nốt bằng tay trái, ở nửa bàn phím bên trái.',
+  b3:'Hai tay đơn giản: bong bóng viền xanh có chữ T là tay trái (đánh ở đầu mỗi ô), còn lại là tay phải. Tay trái đánh xong có thể giữ phím, tay phải đánh giai điệu.'},
+ {t:'Khuông nhạc: Đô Rê Mi',c:3,rh:[RH1.concat(RH2.slice(0,2)),72],g2:[{k:'khuong',set:[0,1,2],col:2},{k:'lenxuong',lv:2}],g3:[{k:'bai',s:'hcb',v:'khuong',col:2},{k:'bai',s:'chao',v:'khuong',col:2}],
+  b2:'Nốt trên khuông: Đô giữa nằm trên một vạch kẻ thêm ngay dưới khuông; Rê nằm ngay dưới dòng kẻ thứ nhất; Mi nằm trên dòng kẻ thứ nhất. Nốt đi lên trên khuông thì tiếng cũng đi lên. Nốt trắng (rỗng ruột) giữ 2 phách: bé nói "ta – a".',
   b3:'Đánh bài nhìn khuông nhạc, nốt vẫn có màu và tên.'},
- {t:'Khuông nhạc: Đô đến Son',c:3,rh:[RH1.concat(RH2),72],g2:[{k:'khuong',set:[0,1,2,3,4],col:1}],g3:[{k:'bai',s:'ode',v:'khuong',col:1},{k:'bai',s:'cauthang',v:'khuong',col:1}],
+ {t:'Khuông nhạc: Đô đến Son',c:3,rh:[RH1.concat(RH2),72],g2:[{k:'khuong',set:[0,1,2,3,4],col:1},{k:'lenxuong',lv:2}],g3:[{k:'bai',s:'ode',v:'khuong',col:1},{k:'bai',s:'cauthang',v:'khuong',col:1},{k:'bai',s:'ech',v:'khuong',col:1}],
   b2:'Đọc Đô – Son trên khuông, màu nhạt dần, không còn tên. Pha nằm ở khe thứ nhất, Son trên dòng kẻ thứ hai.',
-  b3:'Ode to Joy nhìn khuông. Bé nhìn nốt trước, rồi mới nhìn tay.'},
- {t:'Chơi cùng ban nhạc',c:3,rh:[RH1.concat(RH2),76],g2:[{k:'khuong',set:[0,1,2,3,4],col:0}],g3:[{k:'bai',s:'mary',v:'band'},{k:'bai',s:'jingle',v:'band'},{k:'bai',s:'ode',v:'band'}],
-  b2:'Nốt trên khuông không còn màu. Sai thì phím đúng sáng lên gợi ý.',
-  b3:'Bé đánh giai điệu, app đệm hợp âm và trống theo từng nốt. Xong bấm "Nghe lại" cho bé nghe chính mình đánh.'},
- {t:'Buổi hòa nhạc',c:3,rh:[RH0b.concat(RH1,RH2),76],g2:[{k:'khuong',set:[0,1,2,3,4],col:0},{k:'timnot',set:[0,1,2,3,4,5,6],hint:0},{k:'caothap',lv:2}],g3:[{k:'bai',s:'jingle',v:'band'},{k:'bai',s:'ode',v:'band'},{k:'bai',s:'mary',v:'band'},{k:'bai',s:'frere',v:'band'},{k:'bai',s:'ech',v:'band'}],
+  b3:'Bé nhìn nốt trước, rồi mới nhìn tay. Ode to Joy và Cầu thang đi từng bậc; Ếch nhảy cách một dòng.'},
+ {t:'Chơi cùng ban nhạc',c:3,rh:[RH1.concat(RH2),76],g2:[{k:'khuong',set:[0,1,2,3,4],col:0}],g3:[{k:'bai',s:'mary',v:'band'},{k:'bai',s:'jingle',v:'band'},{k:'bai',s:'ode',v:'band'},{k:'bai',s:'hcb',v:'band',lh:1}],
+  b2:'Nốt trên khuông không còn màu. Sai hai lần thì phím đúng sáng lên gợi ý.',
+  b3:'Bé đánh giai điệu, app đệm hợp âm và trống theo từng nốt. Có bài hai tay. Xong bấm "Nghe lại" cho bé nghe chính mình đánh.'},
+ {t:'Buổi hòa nhạc',c:3,rh:[RH0b.concat(RH1,RH2),76],g2:[{k:'khuong',set:[0,1,2,3,4],col:0},{k:'timnot',set:[0,1,2,3,4,5,6],hint:0},{k:'lenxuong',lv:2}],g3:[{k:'bai',s:'jingle',v:'band'},{k:'bai',s:'ode',v:'band'},{k:'bai',s:'mary',v:'band',lh:1},{k:'bai',s:'frere',v:'band'},{k:'bai',s:'ech',v:'band'}],
   b2:'Ôn tất cả các trò đã học.',
   b3:'Buổi hòa nhạc: bé chọn bài, biểu diễn cho cả nhà, ghi lại rồi nghe lại. Cả nhà vỗ tay!'}];
 const KB0='Cho bé ngồi giữa đàn, ngang phím Đô giữa, lưng thẳng, hai chân chạm sàn (kê bục nếu chân chưa chạm), vai thả lỏng. Hát cùng bé một bài bé thích và vỗ tay theo. Bấm "Nghe bài chào" để đàn chào bé.';
@@ -2459,7 +2462,7 @@ function kidHome(){kStopGame();KID.run=false;clearInterval(KID.tm);const w=kWeek
  kW().innerHTML=`<div class="ktop"><div class="ktitle">Chào ${kName()}! 🎈<small>Bé học nhạc · Tuần ${w}: ${esc(W.t)} · Buổi ${kDay()+1}/7</small></div>
   <div class="krow"><button class="kb2 alt" id="kSet">⚙ Bố</button><button class="kb2 alt" id="kEnd0">Kết thúc</button></div></div>
  <div class="kcard" style="text-align:center"><div style="font-size:64px;line-height:1.1">${['🐦','🐘','🐇','🔍','🔴','🟢','🐑','🔔','🎼','🎶','🥁','🏆'][w-1]}</div>
-  <div class="kq">${esc(W.t)}</div><p class="kmut" style="margin:0 0 12px">Mỗi buổi 15 phút: ${KPART.map(p=>p.e+' '+p.t).join(' · ')}</p>
+  <div class="kq">${esc(W.t)}</div><p class="kmut" style="margin:0 0 12px">Mỗi buổi ${kTot()} phút: ${KPART.map(p=>p.e+' '+p.t).join(' · ')}</p>
   <button class="kb2 big pulse" id="kGo">▶ Bắt đầu học</button></div>
  <div class="kcard"><div class="krow"><b class="kgrow">Bảng sticker của ${kName()}</b><span class="kstars">${nSt} / 84</span></div>
   <div class="kstk" style="margin-top:8px">${Array.from({length:Math.max(14,Math.ceil((nSt+1)/7)*7)},(_,i)=>`<span class="${i<nSt?'g':''}">${i<nSt?KD.st[i]:''}</span>`).join('')}</div></div>
@@ -2469,19 +2472,23 @@ function kidHome(){kStopGame();KID.run=false;clearInterval(KID.tm);const w=kWeek
 function kidSettings(){const p=$('#kSetP');p.hidden=!p.hidden;if(p.hidden)return;const mins=Object.values(KD.days).reduce((a,b)=>a+b,0),ndays=Object.keys(KD.days).length;
  p.innerHTML=`<b>Dành cho bố</b><div class="krow" style="margin-top:8px"><label class="kmut">Tên gọi của bé <input type="text" id="kNm" maxlength="20" value="${esc(KD.name||'')}" placeholder="con"></label>
   <label class="kmut">Học tiếp từ <select id="kJump">${KWEEKS.map((x,i)=>`<option value="${i}" ${i+1===kWeek()?'selected':''}>Tuần ${i+1}: ${esc(x.t)}</option>`).join('')}</select></label></div>
+  <div class="krow" style="margin-top:8px"><label class="kmut">Mỗi buổi <select id="kLen"><option value="15" ${KD.len!==20?'selected':''}>15 phút</option><option value="20" ${KD.len===20?'selected':''}>20 phút</option></select></label>
+  <label class="kmut"><input type="checkbox" id="kTouch" ${KD.touch?'checked':''}> Đàn đang bật cảm ứng lực (Touch)</label></div>
+  <p class="kmut">Khi đàn tắt Touch, mọi phím kêu to như nhau nên trò "bé tự đánh mạnh – nhẹ" tạm ẩn; bé vẫn chơi trò nghe to – nhỏ. Bật lại Touch trên đàn thì đánh dấu ô này.</p>
   <p class="kmut">Đã học ${KD.n} buổi, ${mins} phút, trong ${ndays} ngày. Tiến độ của bé lưu riêng trên máy này, không lẫn với tiến độ của bố.</p>
   <p class="kmut" style="margin-bottom:0">Ở bất kỳ phần nào, bấm <b>Kết thúc</b> để xong buổi. Muốn về phần của bố: <b>giữ nút "Về phần của bố" 3 giây</b>.</p>`;
  $('#kNm').onchange=e=>{KD.name=e.target.value.trim().slice(0,20);saveKD()};
+ $('#kLen').onchange=e=>{KD.len=+e.target.value;saveKD();kidHome()};$('#kTouch').onchange=e=>{KD.touch=e.target.checked;saveKD()};
  $('#kJump').onchange=e=>{const wk=+e.target.value;KD.n=wk*7;saveKD();kidHome();toast('Bé sẽ học tiếp từ tuần '+(wk+1))}}
 /* ---- buổi học 15 phút ---- */
 function kidStart(){A();KID.run=true;KID.part=0;KID.secs=0;KID.parts=[0,0,0,0,0];kidPart(0);clearInterval(KID.tm);KID.tm=setInterval(kidTick,1000)}
 function kidTick(){if(!KID.run||document.visibilityState!=='visible')return;KID.secs++;KID.parts[KID.part]++;if(KID.secs%60===0){const k=today();KD.days[k]=(KD.days[k]||0)+1;saveKD()}
- const left=KPART[KID.part].m*60-KID.parts[KID.part],el=$('#kTime');if(!el)return;const l=Math.max(0,left);el.textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0');
+ const left=kMins()[KID.part]*60-KID.parts[KID.part],el=$('#kTime');if(!el)return;const l=Math.max(0,left);el.textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0');
  if(left===0){el.classList.add('up');const nb=$('#kNext');if(nb)nb.classList.add('pulse');A();bell(ac.currentTime+.02,1320,.12,.3)}}
 function kidPart(i){kStopGame();KID.part=i;const w=kWeek(),W=KWEEKS[w-1],d=kDay(),P=KPART[i];
  const bo=[KB0,KB1,W.b2,W.b3,KB4][i];
  kW().innerHTML=`<div class="ktop"><div class="ktitle">${P.e} ${P.t}<small>Tuần ${w}: ${esc(W.t)} · Buổi ${d+1}/7</small></div>
-  <div class="krow"><span class="ktime" id="kTime" aria-label="thời gian còn lại">${P.m}:00</span><button class="kb2 alt" id="kPrev" aria-label="Phần trước" ${i?'':'disabled style="visibility:hidden"'}>◀</button>${i<4?`<button class="kb2" id="kNext">Phần sau ▶</button>`:`<button class="kb2 pulse" id="kFin">🎁 Kết thúc buổi tập</button>`}${i<4?'<button class="kb2 alt" id="kEnd">Kết thúc</button>':'<span id="kEnd" hidden></span>'}</div></div>
+  <div class="krow"><span class="ktime" id="kTime" aria-label="thời gian còn lại">${kMins()[i]}:00</span><button class="kb2 alt" id="kPrev" aria-label="Phần trước" ${i?'':'disabled style="visibility:hidden"'}>◀</button>${i<4?`<button class="kb2" id="kNext">Phần sau ▶</button>`:`<button class="kb2 pulse" id="kFin">🎁 Kết thúc buổi tập</button>`}${i<4?'<button class="kb2 alt" id="kEnd">Kết thúc</button>':'<span id="kEnd" hidden></span>'}</div></div>
  <div class="kparts">${KPART.map((p,j)=>`<span class="${j===i?'on':j<i?'done':''}">${p.e} ${p.t}</span>`).join('')}</div>
  <details class="kbo" ${KD.hideBo?'':'open'}><summary>Bố hướng dẫn</summary><div style="margin-top:6px">${esc(bo)}</div></details>
  <div class="kstage" id="kStage"></div>
@@ -2497,8 +2504,8 @@ function kidPart(i){kStopGame();KID.part=i;const w=kWeek(),W=KWEEKS[w-1],d=kDay(
  else kStartGame({k:'tudo'},st)}
 /* ---- kết thúc buổi: sticker, rồi học tiếp hoặc về phần của bố (giữ 3 giây) ---- */
 function kidEnd(fromSession){kStopGame();clearInterval(KID.tm);const ran=fromSession&&KID.run,secs=KID.secs||0;KID.run=false;let got=null,trophy=false;
- if(ran&&(secs>=480||KID.part>=4)){got=STK[KD.st.length%STK.length];KD.st.push(got);if(KD.n<84)KD.n++;if(KD.n===84)trophy=true;saveKD()}
- const msg=got?(trophy?`${kNameC()} đã học xong cả 12 tuần! 🏆`:`${kNameC()} giỏi quá! Hôm nay được sticker mới.`):ran?`Hôm nay mình học ${Math.max(1,Math.round(secs/60))} phút. Học đủ 8 phút là được sticker nhé!`:`Hẹn gặp ${kName()} buổi sau nhé!`;
+ if(ran&&(secs>=Math.round(kTot()*.55)*60||KID.part>=4)){got=STK[KD.st.length%STK.length];KD.st.push(got);if(KD.n<84)KD.n++;if(KD.n===84)trophy=true;saveKD()}
+ const msg=got?(trophy?`${kNameC()} đã học xong cả 12 tuần! 🏆`:`${kNameC()} giỏi quá! Hôm nay được sticker mới.`):ran?`Hôm nay mình học ${Math.max(1,Math.round(secs/60))} phút. Học đủ ${Math.round(kTot()*.55)} phút là được sticker nhé!`:`Hẹn gặp ${kName()} buổi sau nhé!`;
  kW().innerHTML=`<div class="kcard kend"><div class="e">${trophy?'🏆':got||'🌟'}</div><div class="kq">${msg}</div>
   ${got?`<p class="kmut">Đã có ${KD.st.length} sticker · Buổi tiếp theo: tuần ${kWeek()}, buổi ${kDay()+1}</p>`:''}
   <div class="krow" style="justify-content:center;margin-top:14px"><button class="kb2 big" id="kAgain">🎈 Về màn của bé</button>
@@ -2538,10 +2545,12 @@ const KGAMES={
   return{note(m){const d=kDia(m);$('#kShow').innerHTML=d!=null?kNote(d,'big'):'<span style="font-size:90px">⬛</span>'}}},
  caothap(spec,st){const far=spec.lv<2;return kQuiz(st,{key:'caothap'+spec.lv,q:'Tiếng cao hay tiếng thấp?',opts:[{v:'cao',e:'🐦',t:'Cao'},{v:'thap',e:'🐻',t:'Thấp'}],
   pick:()=>kRnd(['cao','thap']),play:a=>{A();const hi=far?[84,88,91]:[72,76,79],lo=far?[36,40,43]:[48,52,55],m=kRnd(a==='cao'?hi:lo),t=ac.currentTime+.02;tone(m,t,.9,.3);tone(m,t+.55,.9,.3)}})},
- tonho(spec,st){if(spec.lv>=2&&midiOn)return kVel(st);return kQuiz(st,{key:'tonho',q:'Tiếng to hay tiếng nhỏ?',opts:[{v:'to',e:'🐘',t:'To'},{v:'nho',e:'🐭',t:'Nhỏ'}],
+ tonho(spec,st){if(spec.lv>=2&&midiOn&&KD.touch)return kVel(st);return kQuiz(st,{key:'tonho',q:'Tiếng to hay tiếng nhỏ?',opts:[{v:'to',e:'🐘',t:'To'},{v:'nho',e:'🐭',t:'Nhỏ'}],
   pick:()=>kRnd(['to','nho']),play:a=>{A();const t=ac.currentTime+.02,v=a==='to'?.5:.045;[67,64,60].forEach((m,i)=>tone(m,t+i*.35,.6,v))}})},
  nhanhcham(spec,st){return kQuiz(st,{key:'nhanhcham',q:'Nhạc nhanh hay chậm?',opts:[{v:'nhanh',e:'🐇',t:'Nhanh'},{v:'cham',e:'🐢',t:'Chậm'}],
   pick:()=>kRnd(['nhanh','cham']),play:a=>{A();const t=ac.currentTime+.02,dt=a==='nhanh'?.15:.6;[60,62,64,65,67,65].forEach((m,i)=>tone(m,t+i*dt,dt*1.2,.25))}})},
+ lenxuong(spec,st){return kQuiz(st,{key:'lenxuong'+spec.lv,q:'Hai tiếng đi lên hay đi xuống?',opts:[{v:'len',e:'⬆️',t:'Đi lên'},{v:'xuong',e:'⬇️',t:'Đi xuống'}],
+  pick:()=>kRnd(['len','xuong']),play:a=>{A();const t=ac.currentTime+.02,big=spec.lv<2,lo=kRnd(big?[55,57,60]:[60,62,64,65]),hi=lo+kRnd(big?[7,9,12]:[2,3,4]),x=a==='len'?[lo,hi]:[hi,lo];tone(x[0],t,.7,.28);tone(x[1],t+.75,.9,.28)}})},
  dainngan(spec,st){return kQuiz(st,{key:'dainngan',q:'Tiếng dài hay tiếng ngắn?',opts:[{v:'dai',e:'🐍',t:'Dài'},{v:'ngan',e:'🐜',t:'Ngắn'}],
   pick:()=>kRnd(['dai','ngan']),play:a=>{A();const t=ac.currentTime+.02;tone(67,t,a==='dai'?2.4:.18,.3)}})},
  khampha(spec,st){let lo=0,hi=0;st.innerHTML=`<div class="kq">Đánh tiếng chim và tiếng gấu</div><p class="kmut">Bên phải là tiếng cao (chim), bên trái là tiếng thấp (gấu). Mỗi bên 5 lần nhé!</p>
@@ -2556,12 +2565,13 @@ const KGAMES={
    $('#kSc').textContent=ok+'/'+N;busy=true;setTimeout(()=>{busy=false;next()},1000)}}},
  timnot(spec,st){const N=8;let r=0,ok=0,cur=0,miss=0,busy=false,ht=null;
   st.innerHTML=`${spec.hand?`<div class="khand" aria-label="số ngón tay phải">${[1,2,3,4,5].map((f,i)=>`<span style="height:${[52,74,82,76,58][i]}px">${f}</span>`).join('')}</div><p class="kmut" style="margin:0">Tay phải: ngón cái là 1, ngón út là 5</p>`:''}
-   <div class="kq">Con tìm nốt này nhé</div><div id="kTg"></div><div class="kfb" id="kFb"></div><span class="kstars" id="kSc">0/${N}</span>`;
-  const next=()=>{clearTimeout(ht);if(r>=N){KID.kb.hintPc(null);kDone('timnot'+spec.set.length,ok,N,()=>kStartGame(spec,st));return}let c;do c=kRnd(spec.set);while(spec.set.length>1&&c===cur&&r>0);cur=c;miss=0;
-   $('#kTg').innerHTML=kNote(cur,'big');kidSay('');A();tone(60+KPC[cur],ac.currentTime+.05,.8,.22);KID.kb.hintPc(null);if(spec.hint)KID.kb.hintPc(KPC[cur]);else ht=setTimeout(()=>KID.kb&&KID.kb.hintPc(KPC[cur]),8000)};
+   <div class="kq">${spec.lh?'Tay trái tìm nốt này nhé (bên trái Đô giữa)':'Con tìm nốt này nhé'}</div><div id="kTg"></div><div class="kfb" id="kFb"></div><span class="kstars" id="kSc">0/${N}</span>`;
+  const hpc=pc=>KID.kb&&(spec.lh?KID.kb.hint(48+pc):KID.kb.hintPc(pc));
+  const next=()=>{clearTimeout(ht);if(r>=N){KID.kb.hintPc(null);kDone('timnot'+spec.set.length+(spec.lh?'L':''),ok,N,()=>kStartGame(spec,st));return}let c;do c=kRnd(spec.set);while(spec.set.length>1&&c===cur&&r>0);cur=c;miss=0;
+   $('#kTg').innerHTML=kNote(cur,'big');kidSay('');A();tone(60+KPC[cur],ac.currentTime+.05,.8,.22);KID.kb.hintPc(null);if(spec.hint)hpc(KPC[cur]);else ht=setTimeout(()=>hpc(KPC[cur]),8000)};
   setTimeout(next,100);
-  return{get cur(){return cur},stop(){clearTimeout(ht)},note(m){if(busy||r>=N)return;const d=kDia(m);if(d===cur){r++;if(!miss)ok++;kidSay('Đúng rồi, nốt '+KNM[cur]+'! 🎉','ok');kYay();$('#kSc').textContent=ok+'/'+N;busy=true;setTimeout(()=>{busy=false;next()},1000)}
-   else{miss++;kidSay(d!=null?`Đó là ${KNM[d]}. Con tìm ${KNM[cur]} nhé`:'Đó là phím đen. Con tìm phím trắng nhé','no');if(miss>=2)KID.kb.hintPc(KPC[cur])}}}},
+  return{get cur(){return cur},stop(){clearTimeout(ht)},note(m){if(busy||r>=N)return;const d=kDia(m);if(spec.lh&&m>=60){kidSay('Tay trái đánh ở bên trái Đô giữa nhé','no');return}if(d===cur){r++;if(!miss)ok++;kidSay('Đúng rồi, nốt '+KNM[cur]+'! 🎉','ok');kYay();$('#kSc').textContent=ok+'/'+N;busy=true;setTimeout(()=>{busy=false;next()},1000)}
+   else{miss++;kidSay(d!=null?`Đó là ${KNM[d]}. Con tìm ${KNM[cur]} nhé`:'Đó là phím đen. Con tìm phím trắng nhé','no');if(miss>=2)hpc(KPC[cur])}}}},
  khuong(spec,st){const N=8;let r=0,ok=0,cur=0,miss=0,busy=false;
   st.innerHTML=`<div class="kq">Nốt này là nốt gì? Con đánh trên đàn nhé</div><div class="kst" id="kSt"></div><div class="kfb" id="kFb"></div><span class="kstars" id="kSc">0/${N}</span>`;
   const draw=()=>{const n={n:LET[cur]+'4',cls:spec.col>=1?'k'+cur:''};if(spec.col>=2)n.lab=KNM[cur];$('#kSt').innerHTML=staffSVG({clef:'G',notes:[n],sp:22,dx:110,w:300})};
@@ -2601,31 +2611,34 @@ function kRhythm(spec,st){const N=4;let r=0,tot=0,hit=0,pat=null,mode='',t0=0,on
  return{get pat(){return pat},get mode(){return mode},get t0(){return t0},get ons(){return ons},stop(){stopped=true;clr()},note(m,t){tap(t)},finish};}
 /* ---- đánh bài theo màu / theo khuông / cùng ban nhạc (chế độ chờ) ---- */
 function kPlaySong(S,onEach){A();const spb=60/S.bpm;let t=ac.currentTime+.15,b=0;const ids=[];S.n.forEach(([m,d],i)=>{tone(m,t+b*spb,Math.max(.3,d*spb*.95),.22);if(onEach)ids.push(setTimeout(()=>onEach(i),Math.max(0,(t+b*spb-ac.currentTime)*1000)));b+=d});return{stop(){ids.forEach(clearTimeout)},len:b*spb}}
-function kSong(spec,st){const S=KSONGS[spec.s],v=spec.v||'mau';let i=0,miss=0,errs=0,rec=[],demo=null,doneF=false;
- st.innerHTML=`<div class="krow" style="justify-content:center"><div class="kq" style="margin:0">🎵 ${esc(S.t)}</div><span class="kmut">(${esc(S.s)})</span></div>
-  ${v==='band'?'<p class="kmut" style="margin:4px 0">🥁 Ban nhạc chơi cùng con: mỗi nốt đúng, ban nhạc đệm theo.</p>':''}
+const KLH={0:48,2:50,4:52,5:53,7:55},KLHF={48:5,50:4,52:3,53:2,55:1}; /* tay trái thế Đô: Đô3 ngón 5 … Son3 ngón 1 */
+function kSteps(S,lh){const out=[];let b=0;S.n.forEach(([m,d,c],k)=>{const bs=Math.abs(b%4)<1e-6;if(lh&&bs){const ch=pc(c),r=ch?KLH[ch.root]:null;if(r!=null)out.push({m:r,d:0,c,lh:1,bar:k>0})}out.push({m,d,c,lh:0,bar:bs&&k>0&&!lh});b+=d});return out}
+function kSong(spec,st){const S=KSONGS[spec.s],v=spec.v||'mau',lh=!!spec.lh&&v!=='khuong',T=kSteps(S,lh);let i=0,miss=0,errs=0,rec=[],demo=null,doneF=false;
+ st.innerHTML=`<div class="krow" style="justify-content:center"><div class="kq" style="margin:0">🎵 ${esc(S.t)}${lh?' · hai tay':''}</div><span class="kmut">(${esc(S.s)})</span></div>
+  ${v==='band'?'<p class="kmut" style="margin:4px 0">🥁 Ban nhạc chơi cùng con: mỗi nốt đúng, ban nhạc đệm theo.</p>':''}${lh?'<p class="kmut" style="margin:4px 0">Bong bóng viền xanh có chữ T: tay trái (bên trái Đô giữa). Còn lại: tay phải.</p>':''}
   <div id="kSq"></div><div class="kfb" id="kFb"></div>
   <div class="krow" style="justify-content:center"><button class="kb2 alt" id="kDemo">🔊 Nghe mẫu</button><button class="kb2 alt" id="kRst">↺ Đánh lại từ đầu</button><button class="kb2 alt" id="kPlay" hidden>▶ Nghe lại con đánh</button></div>`;
- const bars=[];{let b=0;S.n.forEach((x,k)=>{if(k&&Math.abs(b%4)<1e-6)bars.push(k);b+=x[1]})}
- const draw=()=>{const sq=$('#kSq');if(v==='khuong'){const notes=S.n.map(([m],k)=>{const d=kDia(m),n={n:LET[d]+'4',cls:(spec.col>=1?'k'+d:'')+(k===i?' cur'+(spec.col>=1?'':' kx'):k<i?' dn':'')};if(spec.col>=2)n.lab=KNM[d];return n});
+ const draw=()=>{const sq=$('#kSq');if(v==='khuong'){const notes=T.map((x,k)=>{const d=kDia(x.m),n={n:LET[d]+'4',cls:(spec.col>=1?'k'+d:'')+(k===i?' cur'+(spec.col>=1?'':' kx'):k<i?' dn':'')};if(spec.col>=2)n.lab=KNM[d];return n});
    sq.innerHTML=`<div class="kst" id="kStf">${staffSVG({clef:'G',notes,sp:18,dx:54})}</div>`;const sf=$('#kStf');if(sf){const x=56+i*54+27;sf.scrollLeft=Math.max(0,x-sf.clientWidth/2)}}
-  else{sq.innerHTML=`<div class="kseq">${S.n.map(([m],k)=>(bars.includes(k)?'<span class="bar"></span>':'')+kNote(kDia(m),k===i?'cur':k<i?'d':'',String(kFing(m)))).join('')}</div>`;const c=$('.kseq .cur',sq);if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest'})}
-  if(KID.kb)KID.kb.hint(i<S.n.length?S.n[i][0]:null)};
- const finish=()=>{doneF=true;KID.kb&&KID.kb.hint(null);$('#kPlay').hidden=false;const stars=errs<=1?3:errs<=4?2:1;kDone('bai-'+spec.s+'-'+v,stars,3,()=>kStartGame(spec,st))};
- const band=(c,t)=>{const ch=pc(c);if(!ch)return;bass(36+ch.root,t,.7);midVoicing(ch).forEach(m=>tone(m-12,t,.6,.05));kick(t)};
- $('#kDemo').onclick=()=>{if(demo)demo.stop();demo=kPlaySong(S,k=>{if(!doneF&&i===0){const e=$$('.kseq .knote')[k];if(e){$$('.kseq .knote').forEach(x=>x.style.outline='');e.style.outline='4px dashed #ff7a45'}}});setTimeout(()=>$$('.kseq .knote').forEach(x=>x.style.outline=''),demo.len*1000+300)};
+  else{sq.innerHTML=`<div class="kseq">${T.map((x,k)=>((x.bar||(x.lh&&k>0))?'<span class="bar"></span>':'')+kNote(kDia(x.m),(k===i?'cur':k<i?'d':'')+(x.lh?' lh':''),(x.lh?'T':'')+String(x.lh?KLHF[x.m]:kFing(x.m)))).join('')}</div>`;const c=$('.kseq .cur',sq);if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest'})}
+  if(KID.kb)KID.kb.hint(i<T.length?T[i].m:null)};
+ const finish=()=>{doneF=true;KID.kb&&KID.kb.hint(null);$('#kPlay').hidden=false;const stars=errs<=1?3:errs<=4?2:1;kDone('bai-'+spec.s+'-'+v+(lh?'-2t':''),stars,3,()=>kStartGame(spec,st))};
+ const band=(c,t,noBass)=>{const ch=pc(c);if(!ch)return;if(!noBass)bass(36+ch.root,t,.7);midVoicing(ch).forEach(m=>tone(m-12,t,.6,.05));kick(t)};
+ $('#kDemo').onclick=()=>{if(demo)demo.stop();demo=kPlaySong(S);if(lh){A();const spb=60/S.bpm;let t=ac.currentTime+.15,b=0;S.n.forEach(([m,d,c])=>{if(Math.abs(b%4)<1e-6){const ch=pc(c);if(ch&&KLH[ch.root])tone(KLH[ch.root],t+b*spb,Math.min(4,4-b%4)*spb*.9,.16)}b+=d})}};
  $('#kRst').onclick=()=>{i=0;miss=0;errs=0;rec=[];doneF=false;$('#kPlay').hidden=true;$$('#kStage .kend').forEach(e=>e.remove());kidSay('');draw()};
- $('#kPlay').onclick=()=>{if(!rec.length)return;A();const t=ac.currentTime+.15,b0=rec[0][1];let prev=b0,off=0;rec.forEach(([m,tt,c])=>{off+=Math.min(2,(tt-prev)/1000);prev=tt;tone(m,t+off,.6,.24);if(v==='band'&&c)band(c,t+off)})};
+ $('#kPlay').onclick=()=>{if(!rec.length)return;A();const t=ac.currentTime+.15,b0=rec[0][1];let prev=b0,off=0;rec.forEach(([m,tt,c,isL])=>{off+=Math.min(2,(tt-prev)/1000);prev=tt;tone(m,t+off,isL?1.2:.6,isL?.18:.24);if(v==='band'&&c&&!isL)band(c,t+off,lh)})};
  draw();
- return{get i(){return i},get S(){return S},stop(){if(demo)demo.stop()},note(m,t,src){if(doneF||i>=S.n.length)return;const want=S.n[i][0];
-  if(((m-want)%12+12)%12===0){rec.push([m,performance.now(),S.n[i][2]]);if(v==='band'){A();band(S.n[i][2],ac.currentTime+.01)}i++;miss=0;if(i>=S.n.length){kidSay('Xong cả bài! 🎉','ok');draw();finish()}else{kidSay(i%4===0?'Hay lắm! 👍':'','ok');draw()}}
-  else{miss++;errs++;const d=kDia(m);kidSay(d!=null?`Đó là ${KNM[d]}, con tìm ${KNM[kDia(want)]} nhé`:'Phím đen chưa dùng, con tìm phím trắng nhé','no')}}}}
+ return{get i(){return i},get S(){return S},get T(){return T},stop(){if(demo)demo.stop()},note(m,t,src){if(doneF||i>=T.length)return;const w=T[i],want=w.m;
+  const okPc=((m-want)%12+12)%12===0,okSide=w.lh?m<60:(!lh||m>=60);
+  if(okPc&&okSide){rec.push([m,performance.now(),w.c,w.lh]);if(v==='band'&&!w.lh){A();band(w.c,ac.currentTime+.01,lh)}i++;miss=0;if(i>=T.length){kidSay('Xong cả bài! 🎉','ok');draw();finish()}else{kidSay(i%4===0?'Hay lắm! 👍':'','ok');draw()}}
+  else{miss++;errs++;const d=kDia(m);kidSay(okPc?(w.lh?'Nốt này tay trái đánh, ở bên trái Đô giữa nhé':'Nốt này tay phải đánh, từ Đô giữa sang phải nhé'):d!=null?`Đó là ${KNM[d]}, con tìm ${KNM[kDia(want)]} nhé`:'Phím đen chưa dùng, con tìm phím trắng nhé','no')}}}}
 Object.defineProperty(window.MB_TEST,'KID',{get:()=>KID});Object.defineProperty(window.MB_TEST,'KD',{get:()=>KD});Object.defineProperty(window.MB_TEST,'KWEEKS',{get:()=>KWEEKS});Object.defineProperty(window.MB_TEST,'KSONGS',{get:()=>KSONGS});
 if(KD.on)setTimeout(kidEnter,0);
 
 /* =============== PHIÊN BẢN =============== */
 /* Mỗi lần cập nhật: thêm 1 dòng lên đầu VERS và tăng CACHE trong sw.js cho cùng số (pto-vN). */
 const VERS=[
+ ['v21','19/12/2026','Bé học nhạc chỉnh cho bé gần 6 tuổi: chặng 1 gọn còn 3 tuần, thêm tuần Tay trái – hai tay (tay trái thế Đô từ Đô3, bong bóng viền xanh chữ T), trò mới “Đi lên hay đi xuống”, nhắc bé hát tên nốt trước khi đánh. Bố chọn buổi 15 hoặc 20 phút. Đàn tắt cảm ứng lực (Touch) thì trò bé tự đánh mạnh – nhẹ tự ẩn; bật lại thì đánh dấu trong ⚙ Bố.'],
  ['v20','19/12/2026','Chế độ Bé học nhạc (nút 🎈 Bé học): giao diện riêng cho bé 5 tuổi, phím to có màu (Đô đỏ, Rê cam, Mi vàng, Pha xanh lá, Son xanh dương, La chàm, Si tím). Mỗi ngày 1 buổi 15 phút gồm 5 phần có đồng hồ và lời “Bố hướng dẫn”. Lộ trình 12 tuần, 3 chặng: nghe cao – thấp, to – nhỏ, nhanh – chậm, dài – ngắn, tìm phím đen, tìm Đô; năm nốt thế Đô và bài theo màu; đọc nốt trên khuông, chơi cùng ban nhạc, ghi lại rồi nghe lại. Vỗ tiết tấu ta / ti-ti / ta-a có chấm nhịp. Xong buổi được sticker. Bấm Kết thúc buổi tập, giữ nút “Về phần của bố” 3 giây để thoát. Tiến độ của bé lưu riêng, không tính vào phút tập của bố, và có trong file sao lưu để chuyển giữa Tab S9 và máy tính.'],
  ['v19','06/12/2026','Gỡ phần Video mẫu (nút ▶ và khung xem YouTube) theo ý anh; anh xem bài mẫu trực tiếp trên YouTube. Các phần khác giữ nguyên.'],
  ['v18','06/12/2026','Sửa Video mẫu chỉ hiện màn hình đen: YouTube bản mới không nhận cách tạo trình phát cũ khi phát cả danh sách. Khi YouTube chặn phát (video tắt “Cho phép nhúng” hoặc để Riêng tư), app báo rõ cách bật trong YouTube Studio và có nút mở bằng YouTube.'],
